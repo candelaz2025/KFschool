@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KF Bangkok Production Server Deployment eBook</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #1C538A;
+      --blue: #2397C8;
+      --teal: #00958C;
+      --amber: #FAA819;
+      --ice: #E5F5FA;
+      --cream: #FEF4E5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Mitr', system-ui, -apple-system, sans-serif;
+      color: #1e293b;
+      background: #f1f5f9;
+      line-height: 1.7;
+    }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(19, 59, 99, 0.95);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+    }
+    .toolbar button {
+      background: var(--amber);
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .toolbar button:hover { background: #e5960b; }
+    .book {
+      max-width: 900px;
+      margin: 28px auto 64px;
+      background: #fff;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(28, 83, 138, 0.12);
+    }
+    .cover {
+      background: linear-gradient(135deg, #133B63 0%, #1C538A 55%, #00958C 100%);
+      color: #fff;
+      padding: 72px 56px;
+      position: relative;
+      page-break-after: always;
+    }
+    .cover .pill {
+      display: inline-block;
+      background: rgba(250, 168, 25, 0.2);
+      border: 1px solid rgba(250, 168, 25, 0.6);
+      color: #FFD17A;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+    .cover h1 {
+      font-size: 38px;
+      line-height: 1.25;
+      margin: 0 0 16px;
+    }
+    .cover p {
+      font-size: 17px;
+      color: #e0f2fe;
+      max-width: 660px;
+      margin: 0 0 32px;
+    }
+    .cover-meta {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 32px;
+      padding-top: 28px;
+      border-top: 1px solid rgba(255,255,255,0.2);
+      font-size: 13px;
+    }
+    .content { padding: 48px 56px; }
+    h2 {
+      color: var(--navy);
+      font-size: 24px;
+      margin-top: 44px;
+      padding-bottom: 10px;
+      border-bottom: 3px solid var(--ice);
+      page-break-after: avoid;
+    }
+    h3 {
+      color: var(--teal);
+      font-size: 18px;
+      margin-top: 26px;
+      page-break-after: avoid;
+    }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 18px 20px;
+      border-radius: 14px;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      page-break-inside: avoid;
+    }
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 0.9em;
+    }
+    pre code { background: none; color: inherit; padding: 0; }
+    .callout {
+      background: var(--ice);
+      border-left: 5px solid var(--blue);
+      padding: 16px 20px;
+      border-radius: 12px;
+      margin: 18px 0;
+      page-break-inside: avoid;
+    }
+    .callout.warn {
+      background: var(--cream);
+      border-left-color: var(--amber);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0;
+      font-size: 14px;
+      page-break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid #e2e8f0;
+      padding: 10px 14px;
+      text-align: left;
+    }
+    th {
+      background: var(--ice);
+      color: var(--navy);
+      font-weight: 600;
+    }
+    .toc {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 24px 28px;
+      margin-bottom: 32px;
+    }
+    .toc ol { margin: 8px 0 0; padding-left: 20px; }
+    .toc li { margin: 6px 0; }
+    .toc a { color: var(--navy); text-decoration: none; font-weight: 500; }
+    .toc a:hover { color: var(--blue); text-decoration: underline; }
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none; }
+      .book { margin: 0; box-shadow: none; border-radius: 0; max-width: 100%; }
+      .chapter-break { page-break-before: always; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div><strong>📘 KF Bangkok Production Server eBook</strong> — คู่มือติดตั้งใช้งานจริง</div>
+    <button onclick="window.print()">🖨️ บันทึกเป็น PDF / พิมพ์ eBook</button>
+  </div>
+
+  <div class="book">
+    <section class="cover">
+      <div class="pill">TECHNICAL PRODUCTION EBOOK • EDITION 2026</div>
+      <h1>คู่มือติดตั้งและใช้งานจริง<br/>KF Bangkok Full-Stack Platform</h1>
+      <p>
+        แนวทางนำระบบเว็บไซต์ 4 ภาษา (TH/EN/NO/ZH), Snow &amp; Parallax, 3D Kids (Three.js),
+        Admin CMS Dashboard, Member Portal, ฐานข้อมูล SQLite และ MCP Server ขึ้น Production Server อย่างมืออาชีพ
+      </p>
+      <div class="cover-meta">
+        <div><strong>Stack</strong><br/>React 19 + Express 5 + Node 22+</div>
+        <div><strong>Database &amp; AI</strong><br/>SQLite (node:sqlite) + MCP SDK</div>
+        <div><strong>Repository</strong><br/>github.com/candelaz2025/KFschool</div>
+      </div>
+    </section>
+
+    <div class="content">
+      <div class="toc">
+        <strong style="color:#1C538A;font-size:18px;">📑 สารบัญ (Table of Contents)</strong>
+        <ol>
+          <li><a href="#ch1">ภาพรวมสถาปัตยกรรมระบบ (System Architecture)</a></li>
+          <li><a href="#ch2">สิ่งที่ต้องเตรียมก่อนขึ้น Server จริง (Prerequisites)</a></li>
+          <li><a href="#ch3">ติดตั้งบน Ubuntu VPS จริงด้วย Nginx + PM2 + SSL (แนะนำ)</a></li>
+          <li><a href="#ch4">ติดตั้งบน Cloud PaaS (Railway / Render)</a></li>
+          <li><a href="#ch5">ออนไลน์เฉพาะหน้าเว็บ Static (GitHub Pages / Netlify)</a></li>
+          <li><a href="#ch6">การตั้งค่าความปลอดภัย (Security Hardening)</a></li>
+          <li><a href="#ch7">การสำรองข้อมูล SQLite อัตโนมัติ (Backup &amp; Restore)</a></li>
+          <li><a href="#ch8">การเชื่อมต่อ AI Agent ผ่าน MCP Server บน Production</a></li>
+          <li><a href="#ch9">การแก้ปัญหาเบื้องต้น (Troubleshooting)</a></li>
+        </ol>
+      </div>
+
+      <h2 id="ch1">บทที่ 1: ภาพรวมสถาปัตยกรรมระบบ</h2>
+      <p>ระบบ KF Bangkok ประกอบด้วย 3 ส่วนหลักที่ทำงานร่วมกันบน Production:</p>
+      <ul>
+        <li><strong>Frontend (<code>dist/</code>):</strong> React 19 + Vite + Tailwind CSS v4 + Three.js รองรับ 4 ภาษา (ไทย / อังกฤษ / นอร์เวย์ / จีน) พร้อม Member Portal และ Admin CMS Dashboard</li>
+        <li><strong>Backend API &amp; SQLite (<code>server/index.ts</code>):</strong> Express 5 รันบนพอร์ต <code>4000</code> เชื่อมต่อ <code>server/data/kfbangkok.db</code> ผ่าน <code>node:sqlite</code></li>
+        <li><strong>MCP Server (<code>server/mcp.ts</code>):</strong> Streamable HTTP ที่ <code>/mcp</code> และ Stdio (<code>npm run mcp</code>) มี 8 Tools สำหรับควบคุมเนื้อหาและสมาชิกด้วย AI</li>
+      </ul>
+
+      <h2 id="ch2">บทที่ 2: สิ่งที่ต้องเตรียมก่อนขึ้น Server จริง</h2>
+      <table>
+        <tr><th>รายการ</th><th>ข้อกำหนดขั้นต่ำ / แนะนำ</th></tr>
+        <tr><td>ระบบปฏิบัติการ</td><td>Ubuntu 22.04 LTS หรือ 24.04 LTS (RAM 1 GB+)</td></tr>
+        <tr><td>Node.js</td><td><strong>v22.0.0 ขึ้นไป</strong> (จำเป็นสำหรับ <code>node:sqlite</code>)</td></tr>
+        <tr><td>โดเมน</td><td>ชี้ DNS <code>A Record</code> มายัง IP ของ Server</td></tr>
+        <tr><td>Env Variables</td><td><code>PORT=4000</code> และ <code>KF_JWT_SECRET</code> (รหัสสุ่ม 32+ ตัวอักษร)</td></tr>
+      </table>
+
+      <h2 id="ch3" class="chapter-break">บทที่ 3: ติดตั้งบน Ubuntu VPS จริง (Nginx + PM2 + SSL)</h2>
+      <h3>1. ติดตั้ง Node.js 22 LTS, Nginx และ PM2</h3>
+      <pre><code>sudo apt update &amp;&amp; sudo apt upgrade -y
+sudo apt install -y curl git nginx unzip
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+sudo npm install -g pm2</code></pre>
+
+      <h3>2. ดึงโค้ดจาก GitHub และ Build หน้าเว็บ</h3>
+      <pre><code>sudo mkdir -p /var/www/kfbangkok
+sudo chown -R $USER:$USER /var/www/kfbangkok
+cd /var/www/kfbangkok
+git clone https://github.com/candelaz2025/KFschool.git .
+npm ci
+npm run build</code></pre>
+
+      <h3>3. รัน Backend + MCP Server ด้วย PM2</h3>
+      <p>สร้างไฟล์ <code>ecosystem.config.cjs</code>:</p>
+      <pre><code>module.exports = {
+  apps: [{
+    name: 'kfbangkok-backend',
+    script: 'npx',
+    args: 'tsx server/index.ts',
+    cwd: '/var/www/kfbangkok',
+    env: {
+      NODE_ENV: 'production',
+      PORT: 4000,
+      KF_JWT_SECRET: 'CHANGE_THIS_TO_A_STRONG_RANDOM_SECRET_KEY_2026'
+    }
+  }]
+};</code></pre>
+      <pre><code>pm2 start ecosystem.config.cjs
+pm2 save
+pm2 startup
+curl http://127.0.0.1:4000/api/health</code></pre>
+
+      <h3>4. ตั้งค่า Nginx Reverse Proxy + Static Files</h3>
+      <pre><code>server {
+    listen 80;
+    server_name yourdomain.com www.yourdomain.com;
+    root /var/www/kfbangkok/dist;
+    index index.html;
+
+    location / { try_files $uri $uri/ /index.html; }
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:4000/api/;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location /mcp {
+        proxy_pass http://127.0.0.1:4000/mcp;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_buffering off;
+        proxy_read_timeout 300s;
+    }
+}</code></pre>
+
+      <h3>5. เปิด HTTPS (SSL ฟรี)</h3>
+      <pre><code>sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d yourdomain.com -d www.yourdomain.com</code></pre>
+
+      <h2 id="ch4">บทที่ 4: ติดตั้งบน Cloud PaaS (Railway / Render)</h2>
+      <div class="callout">
+        <strong>Build Command:</strong> <code>npm install &amp;&amp; npm run build</code><br/>
+        <strong>Start Command:</strong> <code>npx tsx server/index.ts</code><br/>
+        <strong>Persistent Volume:</strong> ต้องผูก Volume ที่ <code>/app/server/data</code> เพื่อเก็บไฟล์ SQLite
+      </div>
+
+      <h2 id="ch5">บทที่ 5: ออนไลน์เฉพาะ Static Frontend</h2>
+      <ul>
+        <li><strong>GitHub Pages:</strong> เปิดที่ <code>Settings → Pages</code> เลือก Branch <code>gh-pages</code> เว็บจะออนไลน์ที่ <code>https://candelaz2025.github.io/KFschool/</code></li>
+        <li><strong>Netlify Drop:</strong> อัปโหลดไฟล์ <code>kf-bangkok-website-dist.zip</code> ได้ทันที</li>
+      </ul>
+
+      <h2 id="ch6">บทที่ 6: ความปลอดภัย (Security Hardening)</h2>
+      <div class="callout warn">
+        <strong>สำคัญ:</strong> เปลี่ยนรหัสผ่านบัญชีเริ่มต้น (<code>admin@kfbangkok.com</code> / <code>admin1234</code>) ทันทีหลังติดตั้ง และเปิด <code>ufw</code> อนุญาตเฉพาะ OpenSSH กับ Nginx Full (ห้ามเปิดพอร์ต 4000 ออกเน็ตตรงๆ)
+      </div>
+
+      <h2 id="ch7">บทที่ 7: การสำรองข้อมูล SQLite อัตโนมัติ</h2>
+      <pre><code># สำรองฐานข้อมูลอย่างปลอดภัยขณะระบบทำงานอยู่
+node -e "import('node:sqlite').then(({DatabaseSync}) =&gt; { const db = new DatabaseSync('/var/www/kfbangkok/server/data/kfbangkok.db'); db.exec(\"VACUUM INTO '/var/backups/kfbangkok/backup.db'\"); })"</code></pre>
+
+      <h2 id="ch8">บทที่ 8: การเชื่อมต่อ MCP Server บน Production</h2>
+      <pre><code>{
+  "mcpServers": {
+    "kf-bangkok-cms": {
+      "url": "https://yourdomain.com/mcp"
+    }
+  }
+}</code></pre>
+
+      <h2 id="ch9">บทที่ 9: การแก้ปัญหาเบื้องต้น (Troubleshooting)</h2>
+      <table>
+        <tr><th>ปัญหา</th><th>สาเหตุ</th><th>วิธีแก้ไข</th></tr>
+        <tr><td>Error <code>node:sqlite</code></td><td>Node.js ต่ำกว่า v22</td><td>อัปเกรดเป็น Node.js 22+</td></tr>
+        <tr><td>Login / CMS ไม่ตอบสนอง</td><td>Nginx ไม่ได้ proxy <code>/api/</code></td><td>เช็ก <code>pm2 status</code> และ <code>nginx -t</code></td></tr>
+        <tr><td>ข้อมูลหายหลัง Redeploy</td><td>ลืมผูก Persistent Volume</td><td>ผูก Volume ที่ <code>server/data</code></td></tr>
+      </table>
+    </div>
+  </div>
+</body>
+</html>
