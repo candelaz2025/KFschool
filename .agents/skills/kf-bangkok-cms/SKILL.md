@@ -5,18 +5,18 @@ description: Operate, customize, and maintain the KF Bangkok 4-language website 
 
 # KF Bangkok Website & CMS Skill
 
-Use this skill when working in the KF Bangkok repository (`/Users/candelaz/Desktop/KFbangko`).
+Use this skill when working in the KF Bangkok repository (`/Users/candelaz/Desktop/KFbangko`, GitHub: `https://github.com/candelaz2025/KFschool`).
 
 ## Architecture Map
-- **Frontend (`src/`)**: React 19 + TypeScript + Vite + Tailwind CSS v4 + Three.js (`Kids3DShowcase.tsx`).
+- **Frontend (`src/`)**: React 19 + TypeScript + Vite + Tailwind CSS v4 + Three.js (`Kids3DShowcase.tsx`), Snowfall (`SnowfallCanvas.tsx`), Parallax (`useParallax.ts`), and 5 Core Values Illustrator Animal Cards (`CoreValueAnimalIllustration.tsx`).
 - **4-Language i18n (`src/i18n/`)**: `translations.ts` (`th`, `en`, `no`, `zh`) + `LanguageContext.tsx` (hydrates from `/api/cms` when backend is online).
 - **Admin Dashboard (`src/components/AdminDashboard.tsx`)**: Full-screen CMS with `CmsVisualEditor.tsx` (form-based editing + JSON toggle), Site Settings, Members CRUD, Inquiries pipeline, and MCP Tool Tester.
-- **Member Portal (`src/components/MemberPortalModal.tsx`)**: Public registration, login, profile editor, and inquiry status tracker (`src/context/AuthContext.tsx`).
+- **Member Portal (`src/components/MemberPortalModal.tsx`)**: Public registration, login, profile editor, inquiry autofill, and inquiry status tracker (`src/context/AuthContext.tsx`).
 - **Backend & MCP (`server/`)**:
   - `server/db.ts` — `node:sqlite` database at `server/data/kfbangkok.db`
   - `server/auth.ts` — HMAC token signing & `scrypt` password hashing
   - `server/index.ts` — Express REST API + `/mcp` Streamable HTTP transport (port `4000`)
-  - `server/mcp.ts` & `server/mcp-stdio.ts` — 8 MCP tools & 5+ MCP resources
+  - `server/mcp.ts` & `server/mcp-stdio.ts` — 8 MCP tools & 6 MCP resources
 
 ## Standard Operating Commands
 1. **Start Backend + MCP Server (port 4000)**:
@@ -27,7 +27,7 @@ Use this skill when working in the KF Bangkok repository (`/Users/candelaz/Deskt
    ```bash
    npm run dev
    ```
-   *(Note: `vite.config.ts` ignores `**/server/**` so SQLite WAL writes do not trigger dev page reloads.)*
+   *(Note: `vite.config.ts` sets `base: './'` and ignores `**/server/**` so SQLite WAL writes do not trigger dev page reloads.)*
 3. **Run Standalone Stdio MCP Server**:
    ```bash
    npm run mcp
@@ -44,3 +44,8 @@ Use this skill when working in the KF Bangkok repository (`/Users/candelaz/Deskt
   1. Extend `Language` union and `translations` in `src/i18n/translations.ts`.
   2. Add the language pill in `src/components/Navbar.tsx`, `src/components/AdminDashboard.tsx`, `src/components/Kids3DShowcase.tsx`, and `src/components/CoreValuesAndTeachers.tsx`.
   3. Add the language code to `server/db.ts`, `server/index.ts`, and `server/mcp.ts`.
+
+## Reference Documentation in Repo
+- `README.md` — Full overview and quick-start guide
+- `HANDOFF.md` — Developer & operator handoff specification
+- `KF-Bangkok-Production-Server-eBook.md` / `KF-Bangkok-Production-Server-eBook.html` — 9-chapter production deployment eBook (Ubuntu VPS + Nginx + PM2 + SSL, Railway/Render, GitHub Pages)
