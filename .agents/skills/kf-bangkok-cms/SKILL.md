@@ -1,0 +1,46 @@
+---
+name: kf-bangkok-cms
+description: Operate, customize, and maintain the KF Bangkok 4-language website (TH/EN/NO/ZH), SQLite CMS Backend, Member Portal, Admin Dashboard, and MCP Server. Use when editing KF Bangkok content, adding languages, running the CMS/MCP servers, or troubleshooting inquiries and deployments.
+---
+
+# KF Bangkok Website & CMS Skill
+
+Use this skill when working in the KF Bangkok repository (`/Users/candelaz/Desktop/KFbangko`).
+
+## Architecture Map
+- **Frontend (`src/`)**: React 19 + TypeScript + Vite + Tailwind CSS v4 + Three.js (`Kids3DShowcase.tsx`).
+- **4-Language i18n (`src/i18n/`)**: `translations.ts` (`th`, `en`, `no`, `zh`) + `LanguageContext.tsx` (hydrates from `/api/cms` when backend is online).
+- **Admin Dashboard (`src/components/AdminDashboard.tsx`)**: Full-screen CMS with `CmsVisualEditor.tsx` (form-based editing + JSON toggle), Site Settings, Members CRUD, Inquiries pipeline, and MCP Tool Tester.
+- **Member Portal (`src/components/MemberPortalModal.tsx`)**: Public registration, login, profile editor, and inquiry status tracker (`src/context/AuthContext.tsx`).
+- **Backend & MCP (`server/`)**:
+  - `server/db.ts` — `node:sqlite` database at `server/data/kfbangkok.db`
+  - `server/auth.ts` — HMAC token signing & `scrypt` password hashing
+  - `server/index.ts` — Express REST API + `/mcp` Streamable HTTP transport (port `4000`)
+  - `server/mcp.ts` & `server/mcp-stdio.ts` — 8 MCP tools & 5+ MCP resources
+
+## Standard Operating Commands
+1. **Start Backend + MCP Server (port 4000)**:
+   ```bash
+   npm run server
+   ```
+2. **Start Vite Frontend (port 5173)**:
+   ```bash
+   npm run dev
+   ```
+   *(Note: `vite.config.ts` ignores `**/server/**` so SQLite WAL writes do not trigger dev page reloads.)*
+3. **Run Standalone Stdio MCP Server**:
+   ```bash
+   npm run mcp
+   ```
+4. **Typecheck & Production Build**:
+   ```bash
+   npm run build
+   ```
+
+## Common Workflows
+- **Updating Site Copy via MCP**: Use `get_cms_content` (`lang`: `th | en | no | zh`, `section`) then `update_cms_section` with the updated JSON object.
+- **Toggling Visual Effects via MCP**: Use `update_site_settings` to toggle `snowEnabledDefault`, `show3DKids`, or `announcementEnabled` and 4-language `announcementText`.
+- **Adding a New Language**:
+  1. Extend `Language` union and `translations` in `src/i18n/translations.ts`.
+  2. Add the language pill in `src/components/Navbar.tsx`, `src/components/AdminDashboard.tsx`, `src/components/Kids3DShowcase.tsx`, and `src/components/CoreValuesAndTeachers.tsx`.
+  3. Add the language code to `server/db.ts`, `server/index.ts`, and `server/mcp.ts`.
