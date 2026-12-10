@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>KF Bangkok — คู่มือการใช้งานระบบ Backend Admin CMS (eBook)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    @page {
+      size: A4;
+      margin: 16mm 16mm 18mm 16mm;
+    }
+    @page :first {
+      margin: 0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Mitr', system-ui, -apple-system, sans-serif;
+      color: #1e293b;
+      line-height: 1.7;
+      font-size: 13.5px;
+      background: #ffffff;
+    }
+    .cover {
+      width: 210mm;
+      height: 297mm;
+      background: linear-gradient(145deg, #133B63 0%, #1C538A 52%, #00958C 100%);
+      color: #ffffff;
+      padding: 42mm 24mm 28mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      page-break-after: always;
+    }
+    .cover-pill {
+      display: inline-block;
+      background: rgba(250, 168, 25, 0.22);
+      border: 1.5px solid rgba(250, 168, 25, 0.7);
+      color: #FFD480;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      margin-bottom: 18px;
+    }
+    .cover h1 {
+      font-size: 36px;
+      line-height: 1.25;
+      margin: 0 0 16px;
+    }
+    .cover p {
+      font-size: 16px;
+      color: #e0f2fe;
+      max-width: 540px;
+      margin: 0;
+    }
+    .cover-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 28px;
+    }
+    .cover-card {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 12.5px;
+    }
+    .cover-card strong { color: #FFD480; display: block; margin-bottom: 3px; }
+    .cover-footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
+      padding-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #bae6fd;
+    }
+
+    h2 {
+      color: #1C538A;
+      font-size: 20px;
+      margin: 22px 0 12px;
+      padding-bottom: 8px;
+      border-bottom: 3px solid #E5F5FA;
+      page-break-after: avoid;
+    }
+    h3 {
+      color: #00958C;
+      font-size: 15.5px;
+      margin: 16px 0 8px;
+      page-break-after: avoid;
+    }
+    p { margin: 8px 0; }
+    ul, ol { margin: 8px 0 12px; padding-left: 20px; }
+    li { margin: 4px 0; }
+    .chapter-break { page-break-before: always; }
+
+    .toc {
+      background: #F8FCFF;
+      border: 1.5px solid #BAE6FD;
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+    .toc h2 { margin-top: 0; border-bottom-color: #BAE6FD; }
+    .toc ol { font-size: 14px; }
+    .toc li { margin: 7px 0; font-weight: 500; color: #1C538A; }
+
+    .step-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 12px 0 16px;
+      page-break-inside: avoid;
+    }
+    .card {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      page-break-inside: avoid;
+    }
+    .card-title {
+      font-weight: 600;
+      color: #1C538A;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .callout {
+      background: #E5F5FA;
+      border-left: 5px solid #2397C8;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin: 14px 0;
+      page-break-inside: avoid;
+    }
+    .callout.warn {
+      background: #FEF4E5;
+      border-left-color: #FAA819;
+    }
+    .callout.teal {
+      background: #E5F3F2;
+      border-left-color: #00958C;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 16px;
+      font-size: 12.5px;
+      page-break-inside: avoid;
+    }
+    th, td {
+      border: 1px solid #CBD5E1;
+      padding: 8px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #E5F5FA;
+      color: #1C538A;
+      font-weight: 600;
+    }
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      background: #F1F5F9;
+      color: #0F172A;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.9em;
+    }
+    pre {
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      line-height: 1.5;
+      overflow-x: auto;
+      page-break-inside: avoid;
+    }
+    pre code { background: none; color: inherit; padding: 0; }
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .b-new { background: #E0F2FE; color: #0369A1; }
+    .b-contacted { background: #FEF3C7; color: #B45309; }
+    .b-scheduled { background: #F3E8FF; color: #7E22CE; }
+    .b-enrolled { background: #D1FAE5; color: #047857; }
+  </style>
+</head>
+<body>
+
+  <!-- COVER PAGE -->
+  <section class="cover">
+    <div>
+      <div class="cover-pill">ADMIN USER MANUAL • EDITION 2026</div>
+      <h1>คู่มือการใช้งานระบบ<br/>Backend Admin CMS<br/>KF Bangkok</h1>
+      <p>
+        คู่มือฉบับเข้าใจง่ายสำหรับผู้ดูแลเว็บไซต์ ฝ่ายรับสมัคร และทีมบริหาร
+        เพื่อจัดการเนื้อหา 4 ภาษา (EN / 中文 / TH / NO), เอฟเฟกต์หน้าเว็บ,
+        ระบบสมาชิก, คิวนัดเยี่ยมชมโรงเรียน และการสั่งงานผ่าน AI (MCP Server)
+      </p>
+
+      <div class="cover-cards">
+        <div class="cover-card">
+          <strong>📝 แก้ไขเนื้อหา 4 ภาษา</strong>
+          แก้ข้อความทุกส่วนบนหน้าเว็บผ่านฟอร์มใช้งานง่าย ไม่ต้องเขียนโค้ด
+        </div>
+        <div class="cover-card">
+          <strong>📋 จัดการคิวนัดเยี่ยมชม</strong>
+          ติดตามสถานะผู้ปกครองตั้งแต่สนใจ จนถึงสมัครเข้าเรียน
+        </div>
+        <div class="cover-card">
+          <strong>👥 ระบบสมาชิก (Members)</strong>
+          ดูแลบัญชีผู้ปกครอง คุณครู และสิทธิ์ Admin ในที่เดียว
+        </div>
+        <div class="cover-card">
+          <strong>🤖 เชื่อมต่อ AI (MCP)</strong>
+          สั่งงาน AI Agent ให้ช่วยแก้เนื้อหาและสรุปข้อมูลได้ทันที
+        </div>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>KF Bangkok International Learning Programme</span>
+      <span>github.com/candelaz2025/KFschool</span>
+    </div>
+  </section>
+
+  <!-- TOC + CHAPTER 1 -->
+  <div class="toc">
+    <h2>📑 สารบัญ (Table of Contents)</h2>
+    <ol>
+      <li>การเข้าสู่ระบบ Admin CMS Dashboard</li>
+      <li>หน้าภาพรวม (Overview Dashboard &amp; Admissions Pipeline)</li>
+      <li>วิธีแก้ไขเนื้อหาหน้าเว็บทั้ง 4 ภาษา (Visual Content Editor)</li>
+      <li>การตั้งค่าเว็บไซต์และเอฟเฟกต์ (Snow, 3D Kids &amp; แถบประกาศ)</li>
+      <li>การจัดการสมาชิกและระบบสมาชิกบุคคลทั่วไป</li>
+      <li>การจัดการคิวนัดเยี่ยมชมโรงเรียน (Inquiries Pipeline)</li>
+      <li>การสั่งงานหลังบ้านด้วย AI ผ่าน MCP Server</li>
+      <li>หมวดสอนการใช้งานในระบบ &amp; ข้อแนะนำด้านความปลอดภัย</li>
+    </ol>
+  </div>
+
+  <h2>บทที่ 1: การเข้าสู่ระบบ Admin CMS Dashboard</h2>
+  <p>ผู้ดูแลระบบสามารถเปิดหน้า Admin Dashboard จากบนหน้าเว็บไซต์จริงได้ทันทีโดยทำตาม 3 ขั้นตอน:</p>
+  <ol>
+    <li>เปิดหน้าเว็บไซต์ (เช่น <code>http://localhost:5173/</code> หรือโดเมนจริงของโรงเรียน)</li>
+    <li>กดปุ่ม <strong>“สมาชิก (Member)”</strong> ที่มุมขวาบนของแถบเมนู</li>
+    <li>กรอกบัญชีผู้ดูแลระบบ หรือกดปุ่มทางลัด <strong>Admin CMS</strong> แล้วกด <strong>“เข้าสู่ระบบ”</strong></li>
+    <li>เมื่อเข้าสู่ระบบสำเร็จ จะมีปุ่ม <strong>“เปิดระบบ Admin CMS”</strong> (และปุ่ม <strong>CMS</strong> สีน้ำเงินบนแถบเมนูด้านบน) กดเพื่อเข้าสู่ Dashboard แบบเต็มจอได้ทันที</li>
+  </ol>
+
+  <div class="callout">
+    <strong>บัญชีเริ่มต้น (Demo Accounts) ในฐานข้อมูล:</strong><br/>
+    • <strong>Admin:</strong> <code>admin@kfbangkok.com</code> / รหัสผ่าน: <code>admin1234</code><br/>
+    • <strong>Parent Member:</strong> <code>parent@kfbangkok.com</code> / รหัสผ่าน: <code>parent1234</code>
+  </div>
+
+  <h2>บทที่ 2: หน้าภาพรวม (Overview Dashboard)</h2>
+  <p>เมื่อเข้าสู่ Admin Dashboard หน้าแรกที่พบคือ <strong>ภาพรวม (Overview)</strong> ซึ่งสรุปข้อมูลสำคัญแบบ Real-time:</p>
+  <div class="step-grid">
+    <div class="card">
+      <div class="card-title">📊 การ์ดสรุป 4 KPIs</div>
+      แสดงจำนวนสมาชิกทั้งหมด, คิวนัดเยี่ยมชมที่รอติดต่อใหม่, สถานะระบบ 4 ภาษา และสถานะ MCP Server (<code>ONLINE</code>)
+    </div>
+    <div class="card">
+      <div class="card-title">📈 Admissions Pipeline</div>
+      กราฟแท่งแสดงสัดส่วนผู้ปกครองในแต่ละขั้นตอน ตั้งแต่ <code>new</code> จนถึง <code>enrolled</code>
+    </div>
+    <div class="card">
+      <div class="card-title">⚡ ทางลัดจัดการระบบ (Quick Actions)</div>
+      ปุ่มกดข้ามไปแก้ไขหน้าแรก, เปิด/ปิดหิมะ, เพิ่มสมาชิก หรือทดสอบ MCP ได้ในคลิกเดียว
+    </div>
+    <div class="card">
+      <div class="card-title">🌐 กลับสู่หน้าเว็บไซต์</div>
+      กดปุ่ม <strong>“กลับสู่หน้าเว็บไซต์”</strong> ที่มุมซ้ายล่าง หรือ <strong>“ดูหน้าเว็บจริง”</strong> ที่มุมขวาบนเพื่อดูผลลัพธ์ได้ทันที
+    </div>
+  </div>
+
+  <!-- CHAPTER 3 -->
+  <h2 class="chapter-break">บทที่ 3: วิธีแก้ไขเนื้อหาหน้าเว็บทั้ง 4 ภาษา (CMS)</h2>
+  <p>ระบบ CMS ช่วยให้คุณปรับข้อความบนหน้าเว็บได้ทุกส่วนใน 4 ภาษา (<strong>EN</strong>, <strong>中文</strong>, <strong>TH</strong>, <strong>NO</strong>) โดยบันทึกลงฐานข้อมูล SQLite ทันที:</p>
+  <ol>
+    <li>คลิกเมนู <strong>“แก้ไขเนื้อหาเว็บ (CMS)”</strong> ที่แถบด้านซ้าย</li>
+    <li><strong>ช่องที่ 1 (เลือกภาษา):</strong> กดเลือกภาษาที่ต้องการแก้ (<code>🇬🇧 EN</code>, <code>🇨🇳 中文</code>, <code>🇹🇭 ไทย</code> หรือ <code>🇳🇴 NO</code>)</li>
+    <li><strong>ช่องที่ 2 (เลือกหัวข้อบนหน้าเว็บ):</strong> เลือกหมวดที่ต้องการจาก 14 หมวด เช่น <em>หน้าแรก (Hero)</em>, <em>แนะนำโรงเรียน</em>, <em>ค่านิยมหลัก 5 ประการ</em>, <em>ทีมคุณครู</em>, <em>ปฏิทินการศึกษา</em></li>
+    <li><strong>แก้ไขในโหมด “ฟอร์มใช้งานง่าย”:</strong> พิมพ์แก้ข้อความในช่องที่มีป้ายกำกับภาษาไทยชัดเจน (สำหรับผู้เชี่ยวชาญสามารถกดสลับเป็นโหมด <code>&lt;/&gt; JSON</code> ได้)</li>
+    <li>กดปุ่มสีเขียว <strong>“บันทึกการเปลี่ยนแปลง”</strong> แล้วกลับไปดูที่หน้าเว็บ ข้อมูลใหม่จะแสดงทันทีโดยไม่ต้องรีสตาร์ท Server</li>
+  </ol>
+
+  <table>
+    <tr><th>ชื่อหมวดใน CMS</th><th>ส่วนที่แสดงผลบนหน้าเว็บไซต์</th></tr>
+    <tr><td><code>hero</code> / <code>intro</code></td><td>แบนเนอร์แรกสุด, คำทักทาย, ปุ่มนัดเยี่ยมชม และการ์ดแนะนำ 3 ข้อ</td></tr>
+    <tr><td><code>whoWeAre</code> / <code>curriculum</code></td><td>ส่วนแนะนำโรงเรียน, โปรแกรม ICDP และหลักสูตร Barnehage</td></tr>
+    <tr><td><code>coreValues</code> / <code>teachers</code></td><td>ค่านิยม 5 ประการ และรายชื่อผู้บริหาร/คุณครู 15 ท่าน</td></tr>
+    <tr><td><code>admission</code> / <code>ageRange</code> / <code>calendar</code></td><td>6 ขั้นตอนรับสมัคร, ตารางเกณฑ์อายุ และปฏิทินการศึกษา</td></tr>
+    <tr><td><code>contact</code> / <code>nav</code> / <code>footer</code></td><td>ที่อยู่, เวลาทำการ, ฟอร์มติดต่อ, เมนูด้านบน และส่วนท้ายเว็บ</td></tr>
+  </table>
+
+  <!-- CHAPTER 4 -->
+  <h2>บทที่ 4: การตั้งค่าเว็บไซต์และเอฟเฟกต์ (Site Settings &amp; Effects)</h2>
+  <p>ที่เมนู <strong>“ตั้งค่า &amp; Effects”</strong> คุณสามารถควบคุมลูกเล่นพิเศษและประกาศสำคัญได้ในหน้าเดียว:</p>
+  <ul>
+    <li><strong>❄️ Snow Effect:</strong> ติ๊กเปิด/ปิดหิมะนอร์เวย์โปรยปรายบนหน้าเว็บเป็นค่าเริ่มต้น</li>
+    <li><strong>🧊 3D Kids Scene:</strong> ติ๊กเปิด/ปิดฉากสนามเด็กเล่น 3 มิติ (Three.js)</li>
+    <li><strong>📢 แถบประกาศบนสุด (Announcement Bar):</strong> ติ๊กเปิด/ปิดแถบประกาศสีฟ้าด้านบนสุดของเว็บ พร้อมช่องกรอกข้อความแยกครบทั้ง 4 ภาษา (<code>th</code>, <code>en</code>, <code>no</code>, <code>zh</code>)</li>
+    <li>เมื่อปรับเสร็จแล้ว กดปุ่มสีส้ม <strong>“บันทึกการตั้งค่าเว็บไซต์”</strong></li>
+  </ul>
+
+  <!-- CHAPTER 5 -->
+  <h2 class="chapter-break">บทที่ 5: การจัดการสมาชิกและระบบสมาชิกบุคคลทั่วไป</h2>
+  <h3>5.1 ระบบสมาชิกสำหรับบุคคลทั่วไป (ฝั่งหน้าเว็บ)</h3>
+  <p>ผู้ปกครองหรือผู้สนใจทั่วไปสามารถกดปุ่ม <strong>“สมาชิก”</strong> → <strong>“สมัครสมาชิกใหม่”</strong> เพื่อสร้างบัญชีของตนเองได้ โดยระบบจะช่วย:</p>
+  <ul>
+    <li>กรอกข้อมูลชื่อผู้ปกครอง เบอร์โทร/LINE และอีเมลลงในฟอร์ม <strong>“นัดเยี่ยมชมโรงเรียน”</strong> ให้อัตโนมัติ</li>
+    <li>ติดตามสถานะคำขอนัดเยี่ยมชมของตนเองได้ในหน้าสมาชิก</li>
+  </ul>
+
+  <h3>5.2 การจัดการสมาชิกใน Admin Dashboard</h3>
+  <p>ไปที่เมนู <strong>“จัดการสมาชิก”</strong> ทางซ้าย เพื่อ:</p>
+  <ul>
+    <li><strong>เพิ่มสมาชิกใหม่:</strong> กรอกชื่อ, Email, Password, เลือกสิทธิ์ (<code>parent</code> / <code>teacher</code> / <code>admin</code>) และชื่อน้อง แล้วกด <strong>“เพิ่มสมาชิก”</strong></li>
+    <li><strong>ค้นหาและกรอง:</strong> พิมพ์ค้นหาจากชื่อ, อีเมล หรือชื่อน้อง หรือกดกรองตามสิทธิ์</li>
+    <li><strong>เปลี่ยนสิทธิ์ / ลบสมาชิก:</strong> เลือก Role ใหม่จาก Dropdown หรือกดปุ่มถังขยะเพื่อลบบัญชี (ระบบป้องกันการลบบัญชี Admin ที่กำลังล็อกอินอยู่)</li>
+  </ul>
+
+  <!-- CHAPTER 6 -->
+  <h2>บทที่ 6: การจัดการคิวนัดเยี่ยมชมโรงเรียน (Inquiries Pipeline)</h2>
+  <p>ทุกครั้งที่มีผู้ปกครองกรอกฟอร์ม <strong>“นัดเยี่ยมชมโรงเรียน / สอบถามข้อมูล”</strong> ท้ายหน้าเว็บ ข้อมูลจะถูกส่งเข้ามาเก็บในเมนู <strong>“คิวนัดเยี่ยมชม”</strong> ทันที:</p>
+  <table>
+    <tr><th>สถานะ</th><th>ความหมายและการใช้งาน</th></tr>
+    <tr><td><span class="badge b-new">new</span></td><td>รายการใหม่ที่ผู้ปกครองเพิ่งส่งเข้ามา (มีตัวเลขแจ้งเตือนสีส้มบนเมนูซ้าย)</td></tr>
+    <tr><td><span class="badge b-contacted">contacted</span></td><td>ทีมรับสมัครติดต่อกลับทางโทรศัพท์ หรือ LINE <code>@KFBangkok</code> แล้ว</td></tr>
+    <tr><td><span class="badge b-scheduled">scheduled</span></td><td>นัดวันและเวลาเข้ามาเยี่ยมชมแคมปัสเรียบร้อยแล้ว</td></tr>
+    <tr><td><span class="badge b-enrolled">enrolled</span></td><td>ผู้ปกครองตัดสินใจสมัครและลงทะเบียนเรียนเรียบร้อย</td></tr>
+  </table>
+  <p>แอดมินสามารถพิมพ์ <strong>“บันทึกช่วยจำแอดมิน”</strong> (เช่น <em>“นัดวันศุกร์ 10:00 น. สนใจ K2”</em>) แล้วกด <strong>“บันทึกโน้ต”</strong> ได้ทันที</p>
+
+  <!-- CHAPTER 7 & 8 -->
+  <h2 class="chapter-break">บทที่ 7: การเชื่อมต่อและสั่งงานด้วย AI ผ่าน MCP Server</h2>
+  <p>ระบบมี <strong>MCP Server</strong> ในตัว เพื่อให้ AI Agent (เช่น Antigravity, Claude Desktop, Cursor) เข้ามาช่วยงานแอดมินผ่านภาษาธรรมชาติได้โดยตรง</p>
+
+  <h3>ตัวอย่างการตั้งค่าใน MCP Client</h3>
+  <pre><code>{
+  "mcpServers": {
+    "kf-bangkok-cms": {
+      "url": "http://localhost:4000/mcp"
+    }
+  }
+}</code></pre>
+  <p>*(หากขึ้น Server จริงให้เปลี่ยนเป็น <code>https://yourdomain.com/mcp</code>)*</p>
+
+  <h3>8 เครื่องมือ (MCP Tools) ที่ AI เรียกใช้งานได้</h3>
+  <table>
+    <tr><th>Tool Name</th><th>หน้าที่การทำงาน</th></tr>
+    <tr><td><code>get_cms_content</code> / <code>update_cms_section</code></td><td>อ่านและแก้ไขเนื้อหาหน้าเว็บทั้ง 4 ภาษา</td></tr>
+    <tr><td><code>get_site_settings</code> / <code>update_site_settings</code></td><td>อ่านและเปิด/ปิด Snow, 3D Kids, แถบประกาศ</td></tr>
+    <tr><td><code>list_members</code> / <code>create_member</code></td><td>ดูรายชื่อสมาชิกและสร้างบัญชีใหม่</td></tr>
+    <tr><td><code>list_inquiries</code> / <code>update_inquiry_status</code></td><td>ดึงคิวนัดเยี่ยมชมและอัปเดตสถานะ + โน้ต</td></tr>
+  </table>
+
+  <div class="callout teal">
+    <strong>ทดสอบสดได้ใน Dashboard:</strong> ไปที่เมนู <strong>“เชื่อมต่อ MCP”</strong> → เลือก Tool ที่ต้องการ → กด <strong>“Run MCP Tool”</strong> เพื่อดูผลลัพธ์ JSON จากฐานข้อมูลจริงได้ทันที
+  </div>
+
+  <h2>บทที่ 8: หมวดสอนการใช้งานในตัวระบบ &amp; ความปลอดภัย</h2>
+  <p>ภายใน Admin Dashboard มีเมนู <strong>“สอนการใช้งาน”</strong> ที่สรุปขั้นตอนสำคัญ 4 บทพร้อมปุ่มลัดกดข้ามไปยังหน้าทำงานจริงได้ทันที สำหรับผู้ดูแลคนใหม่</p>
+
+  <div class="callout warn">
+    <strong>เช็กลิสต์ความปลอดภัยก่อนเปิดใช้งานจริง (Production):</strong><br/>
+    1. สร้างบัญชี Admin ส่วนตัวใหม่ในเมนู <strong>จัดการสมาชิก</strong> และลบบัญชีทดสอบ <code>admin@kfbangkok.com</code><br/>
+    2. กำหนดค่า <code>KF_JWT_SECRET</code> เป็นรหัสสุ่มยาว 32+ ตัวอักษรบน Server<br/>
+    3. สำรองไฟล์ฐานข้อมูล <code>server/data/kfbangkok.db</code> อย่างสม่ำเสมอ
+  </div>
+
+</body>
+</html>
