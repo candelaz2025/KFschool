@@ -231,7 +231,7 @@ export const translations: Record<Language, TranslationContent> = {
     },
     hero: {
       badge: 'หลักสูตรการเรียนรู้นานาชาติจากประเทศนอร์เวย์ • อายุ 3–9 ปี',
-      norwegianGreeting: 'Hei! Vi er KF Skolen fra Norge. Hvordan har dere det?',
+      norwegianGreeting: 'Hei! Velkommen til KF Familien!',
       headline: 'เส้นทางสู่วัยเด็กที่มีความสุข จากนอร์เวย์สู่กรุงเทพฯ',
       subheading:
         'สวัสดีจากโรงเรียน KF Skolen ประเทศนอร์เวย์! เราหวังว่าคุณและลูกน้อยอันเป็นที่รักจะมีช่วงเวลาที่เปี่ยมสุขในการเรียนรู้และเติบโตไปด้วยกัน',
@@ -273,10 +273,10 @@ export const translations: Record<Language, TranslationContent> = {
       bodySecondary:
         'คุณครูที่ผ่านการรับรองของเราใช้โปรแกรม ICDP (International Child Development Programme) ซึ่งเป็นแนวทางพัฒนาเด็กที่ได้รับการยอมรับทั่วโลก เพื่อเสริมพลังให้เด็กทุกคนเติบโตอย่างมั่นใจ',
       ctaLine: 'มาร่วมดูแลและปลุกศักยภาพของเด็กๆ ไปด้วยกัน!',
-      icdpBadge: 'Certified ICDP Programme',
-      icdpTitle: 'เสริมพลังเด็กด้วยโปรแกรม ICDP',
+      icdpBadge: 'Certified ICDP Programme • WHO Integrated',
+      icdpTitle: '“There are no difficult children, only difficult situations involving children.”',
       icdpDesc:
-        'แนวทางปฏิสัมพันธ์เชิงบวก 8 ประการที่เน้นความรัก ความเข้าใจ และการสื่อสารอย่างเคารพ เพื่อสร้างความมั่นคงทางอารมณ์ให้เด็กทุกคน',
+        'แนวทาง ICDP ที่ได้รับการรับรองจากองค์การอนามัยโลก (WHO) มุ่งสร้างความสัมพันธ์เชิงบวกระหว่างเด็ก ครู ครอบครัว และคริสตจักร (School–Home–Church Cooperation) โดยผู้ปกครองและบุคลากรทุกท่านจะได้ร่วมอบรมตลอดปีการศึกษา',
     },
     curriculum: {
       eyebrow: 'หลักสูตรการเรียนรู้นอร์เวย์',
@@ -309,40 +309,40 @@ export const translations: Record<Language, TranslationContent> = {
         {
           key: 'creativity',
           title: 'ความคิดสร้างสรรค์ (CREATIVITY)',
-          subtitle: 'สร้างความสุขและปลดปล่อยพลังแห่งจินตนาการ',
-          description: 'สนับสนุนให้เด็กกล้าคิดต่าง ทดลองสิ่งใหม่ และสนุกกับการค้นพบศักยภาพของตนเอง',
+          subtitle: 'Genesis 1:27 • สร้างความสุขและปลดปล่อยจินตนาการ',
+          description: 'ตระหนักว่าเด็กทุกคนมีเอกลักษณ์และความคิดสร้างสรรค์ไร้ขีดจำกัด ออกแบบบทเรียนให้กล้าคิดนอกกรอบ',
           image: '/images/val-creativity.webp',
           accent: '#FAA819',
         },
         {
           key: 'quality',
           title: 'คุณภาพ (QUALITY)',
-          subtitle: 'เด็กทุกคนสมควรได้รับสิ่งที่ดีที่สุดจากเรา',
-          description: 'มุ่งมั่นในมาตรฐานการสอน สภาพแวดล้อมที่ปลอดภัย และความใส่ใจในรายละเอียดทุกด้าน',
+          subtitle: '2 Timothy 2:15 • มอบสิ่งที่ดีที่สุดในทุกงาน',
+          description: 'ส่งเสริมให้เด็กทุ่มเทอย่างเต็มที่ในทุกภารกิจ ปลูกฝังความเป็นเลิศและมาตรฐานการสอนระดับสากล',
           image: '/images/val-quality.webp',
           accent: '#2397C8',
         },
         {
           key: 'truth',
           title: 'ความจริง (TRUTH)',
-          subtitle: 'ความซื่อสัตย์และความเที่ยงตรง',
-          description: 'ปลูกฝังความจริงใจ ความโปร่งใส และความกล้าหาญในการยืนหยัดในสิ่งที่ถูกต้อง',
+          subtitle: 'John 8:32 • ความซื่อสัตย์และความเที่ยงตรง',
+          description: 'เน้นความจริงใจ ความโปร่งใส และการสื่อสารอย่างตรงไปตรงมาบนพื้นฐานค่านิยมพระคัมภีร์',
           image: '/images/val-truth.webp',
           accent: '#00958C',
         },
         {
           key: 'goodness',
           title: 'ความดีงาม (GOODNESS)',
-          subtitle: 'ความรักที่แสดงออกผ่านการกระทำ',
-          description: 'เรียนรู้การแบ่งปัน ความเมตตา และการดูแลผู้อื่นด้วยหัวใจที่อบอุ่นในชีวิตประจำวัน',
+          subtitle: 'Psalm 145:9 • ความรักและความเมตตาในทางปฏิบัติ',
+          description: 'สอนให้เด็กแสดงออกถึงความกรุณา ความรัก และการช่วยเหลือผู้อื่นผ่านกิจกรรมประจำวัน',
           image: '/images/val-goodness.webp',
           accent: '#D91C5C',
         },
         {
           key: 'forgiveness',
           title: 'การให้อภัย (FORGIVENESS)',
-          subtitle: 'โอกาสในการเริ่มต้นใหม่อยู่เสมอ',
-          description: 'สร้างสังคมที่ปลอดภัยต่อการเรียนรู้จากความผิดพลาด พร้อมให้อภัยและก้าวต่อไปด้วยกัน',
+          subtitle: 'Ephesians 4:32 • การให้โอกาสเริ่มต้นใหม่',
+          description: 'เข้าใจคุณค่าของการให้อภัย การเห็นอกเห็นใจ และการแก้ไขความขัดแย้งอย่างสร้างสรรค์',
           image: '/images/val-forgiveness.webp',
           accent: '#1C538A',
         },
@@ -563,7 +563,7 @@ export const translations: Record<Language, TranslationContent> = {
     },
     hero: {
       badge: 'International Learning Programme from Norway • Ages 3–9',
-      norwegianGreeting: 'Hei! Vi er KF Skolen fra Norge. Hvordan har dere det?',
+      norwegianGreeting: 'Hei! Velkommen til KF Familien!',
       headline: 'Way to a Happier Childhood from Norway to Bangkok',
       subheading:
         'Hello from KF School in Norway! We hope you and your lovely little ones are having a wonderful time learning and growing.',
@@ -605,10 +605,10 @@ export const translations: Record<Language, TranslationContent> = {
       bodySecondary:
         'Our certified teachers implement the renowned ICDP (International Child Development Programme), empowering every child through world-recognized methods.',
       ctaLine: 'Join us in nurturing young minds!',
-      icdpBadge: 'Certified ICDP Programme',
-      icdpTitle: 'Empowering Children through ICDP',
+      icdpBadge: 'Certified ICDP Programme • WHO Integrated',
+      icdpTitle: '“There are no difficult children, only difficult situations involving children.”',
       icdpDesc:
-        'Built on eight evidence-based guidelines of positive empathy, dialogue, and care to strengthen every child’s emotional security and self-confidence.',
+        'Recognized worldwide and integrated with the World Health Organization (WHO), ICDP builds positive child–caregiver relationships through our unique school–home–church cooperation.',
     },
     curriculum: {
       eyebrow: 'Norwegian Curriculum',
@@ -641,40 +641,40 @@ export const translations: Record<Language, TranslationContent> = {
         {
           key: 'creativity',
           title: 'CREATIVITY',
-          subtitle: 'Create joy and unleash energy',
-          description: 'Inspiring imaginative play, curiosity, and joyful self-expression in every classroom.',
+          subtitle: 'Genesis 1:27 • Boundless imagination',
+          description: 'Recognizes each child as a unique individual with boundless creativity, encouraging them to think outside the box.',
           image: '/images/val-creativity.webp',
           accent: '#FAA819',
         },
         {
           key: 'quality',
           title: 'QUALITY',
-          subtitle: 'Every child deserves our best',
-          description: 'Dedicated to high educational standards, attentive care, and safe learning spaces.',
+          subtitle: '2 Timothy 2:15 • Excellence in every task',
+          description: 'Encourages children to give their best in every task, instilling excellence as an honor to their efforts and community.',
           image: '/images/val-quality.webp',
           accent: '#2397C8',
         },
         {
           key: 'truth',
           title: 'TRUTH',
-          subtitle: 'Integrity and honesty',
-          description: 'Modeling transparency, trustworthiness, and the courage to do what is right.',
+          subtitle: 'John 8:32 • Integrity and authenticity',
+          description: 'Emphasizes honesty, integrity, and authenticity through transparent communication rooted in biblical values.',
           image: '/images/val-truth.webp',
           accent: '#00958C',
         },
         {
           key: 'goodness',
           title: 'GOODNESS',
-          subtitle: 'Love in action',
-          description: 'Practicing kindness, generosity, and genuine care for one another every day.',
+          subtitle: 'Psalm 145:9 • Kindness, grace & love',
+          description: 'Teaches children to demonstrate kindness, grace, and love through positive daily interactions and social projects.',
           image: '/images/val-goodness.webp',
           accent: '#D91C5C',
         },
         {
           key: 'forgiveness',
           title: 'FORGIVENESS',
-          subtitle: 'Possible to start over',
-          description: 'Building a grace-filled community where mistakes become safe moments to grow.',
+          subtitle: 'Ephesians 4:32 • Giving second chances',
+          description: 'Understanding the importance of forgiveness, empathy, and resolving conflicts constructively.',
           image: '/images/val-forgiveness.webp',
           accent: '#1C538A',
         },
@@ -895,7 +895,7 @@ export const translations: Record<Language, TranslationContent> = {
     },
     hero: {
       badge: 'Internasjonalt læringsprogram fra Norge • 3–9 år',
-      norwegianGreeting: 'Hei! Vi er KF Skolen fra Norge. Hvordan har dere det?',
+      norwegianGreeting: 'Hei! Velkommen til KF Familien!',
       headline: 'Veien til en lykkeligere barndom — fra Norge til Bangkok',
       subheading:
         'Hei fra KF Skolen i Norge! Vi håper du og dine kjære små har en fantastisk tid med læring, lek og vekst.',
@@ -937,10 +937,10 @@ export const translations: Record<Language, TranslationContent> = {
       bodySecondary:
         'Våre sertifiserte lærere anvender det anerkjente programmet ICDP (International Child Development Programme), som styrker hvert barn gjennom verdensledende metoder.',
       ctaLine: 'Bli med oss i å forme unge sinn!',
-      icdpBadge: 'Sertifisert ICDP-program',
-      icdpTitle: 'Styrker barna gjennom ICDP',
+      icdpBadge: 'Sertifisert ICDP-program • WHO',
+      icdpTitle: '«Det finnes ingen vanskelige barn, bare vanskelige situasjoner rundt barn.»',
       icdpDesc:
-        'Bygget på åtte forskningsbaserte temaer for godt samspill, empati og dialog som gir barna følelsesmessig trygghet.',
+        'ICDP er anerkjent internasjonalt og integrert med Verdens helseorganisasjon (WHO). Gjennom vårt unike samarbeid mellom skole, hjem og kirke styrker vi relasjonen rundt hvert barn.',
     },
     curriculum: {
       eyebrow: 'Norsk læreplan',
@@ -1227,7 +1227,7 @@ export const translations: Record<Language, TranslationContent> = {
     },
     hero: {
       badge: '来自挪威的国际学习课程 • 适合 3–9 岁儿童',
-      norwegianGreeting: 'Hei! Vi er KF Skolen fra Norge. Hvordan har dere det?',
+      norwegianGreeting: 'Hei! Velkommen til KF Familien!',
       headline: '从挪威到曼谷，开启更快乐的童年成长之路',
       subheading:
         '来自挪威 KF 学校的问候！愿您和可爱的孩子们在这里度过充满欢笑、探索与成长的美好时光。',
@@ -1269,10 +1269,10 @@ export const translations: Record<Language, TranslationContent> = {
       bodySecondary:
         '我们的认证教师团队全面实施国际公认的 ICDP（国际儿童发展项目），以科学且充满爱的方式赋能每一位孩子。',
       ctaLine: '加入我们，共同悉心培育孩子的未来！',
-      icdpBadge: 'ICDP 国际认证项目',
-      icdpTitle: '以 ICDP 赋能每一位儿童',
+      icdpBadge: 'ICDP 国际认证项目 • 世卫组织认可',
+      icdpTitle: '“没有难教的孩子，只有涉及孩子的棘手处境。”',
       icdpDesc:
-        '基于八项循证正向互动指南，注重共情、对话与关爱，帮助孩子建立深厚的安全感与自信心。',
+        'ICDP 项目获得世界卫生组织（WHO）等权威机构认可，通过学校—家庭—教会三方协作，为教职员工与家长建立积极正向的亲子与师生关系。',
     },
     curriculum: {
       eyebrow: '挪威课程体系',

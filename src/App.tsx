@@ -9,6 +9,11 @@ import { WhoWeAreAndCurriculum } from './components/WhoWeAreAndCurriculum';
 import { CoreValuesAndTeachers } from './components/CoreValuesAndTeachers';
 import { AdmissionAndAgeRange } from './components/AdmissionAndAgeRange';
 import { CalendarAndContact } from './components/CalendarAndContact';
+import {
+  CareSafetyAndProgrammeSection,
+  CommunityAndServeSection,
+  WelcomeAndStorySection,
+} from './components/OfficialSections';
 import { SnowfallCanvas } from './components/SnowfallCanvas';
 import { MemberPortalModal } from './components/MemberPortalModal';
 import { AdminDashboard } from './components/AdminDashboard';
@@ -42,9 +47,12 @@ const AppShell: React.FC = () => {
       <main className="flex-1">
         <HeroAndIntro />
         {settings.show3DKids && <Kids3DShowcase />}
+        <WelcomeAndStorySection />
         <WhoWeAreAndCurriculum />
+        <CareSafetyAndProgrammeSection />
         <CoreValuesAndTeachers />
         <AdmissionAndAgeRange />
+        <CommunityAndServeSection />
         <CalendarAndContact />
       </main>
 
