@@ -18,7 +18,7 @@ import { useSectionParallax } from '../hooks/useParallax';
 import { useAuth } from '../context/AuthContext';
 
 export const CalendarAndContact: React.FC = () => {
-  const { t } = useLanguage();
+  const { t, settings } = useLanguage();
   const { token, user } = useAuth();
   const [mapZoomed, setMapZoomed] = useState(false);
   const empoweredParallax = useSectionParallax(0.24);
@@ -78,22 +78,22 @@ export const CalendarAndContact: React.FC = () => {
     {
       name: 'Normisjon',
       href: 'https://www.normisjon.no/',
-      img: '/images/partner-normisjon.png',
+      img: settings.media.partnerNormisjon,
     },
     {
       name: 'Nexus Foundation',
       href: 'https://www.nexusthailand.org/en/',
-      img: '/images/partner-nexus.png',
+      img: settings.media.partnerNexus,
     },
     {
       name: 'KF Skolen',
       href: 'https://kfskolen.no/',
-      img: '/images/partner-kfskolen.png',
+      img: settings.media.partnerKfskolen,
     },
     {
       name: 'Nexus Christian Church Bangkok',
       href: 'https://www.facebook.com/NexusBangkok',
-      img: '/images/partner-nxbangkok.png',
+      img: settings.media.partnerNxbangkok,
     },
   ];
 
@@ -108,7 +108,7 @@ export const CalendarAndContact: React.FC = () => {
         className="relative h-64 sm:h-80 md:h-96 overflow-hidden bg-[#1C538A]"
       >
         <img
-          src="/images/classroom-music.jpg"
+          src={settings.media.empoweredBanner}
           alt="Every Child Empowered at KF Bangkok"
           style={{ transform: `translate3d(0, ${empoweredParallax.offset}px, 0) scale(1.22)` }}
           className="w-full h-full object-cover object-center will-change-transform"
@@ -149,7 +149,7 @@ export const CalendarAndContact: React.FC = () => {
             {/* Mascots Badge */}
             <div className="flex items-center gap-4 bg-[#FEF4E5] border border-amber-200/80 rounded-3xl px-5 py-3 shadow-xs">
               <img
-                src="/images/mascot-enrolment.png"
+                src={settings.media.mascotEnrolment}
                 alt="Enrolment Now Open"
                 className="w-16 h-16 object-contain"
               />
@@ -162,7 +162,7 @@ export const CalendarAndContact: React.FC = () => {
                 </div>
               </div>
               <img
-                src="/images/mascot-sun.png"
+                src={settings.media.mascotSun}
                 alt="Sun mascot"
                 className="w-12 h-12 object-contain animate-float-slow"
               />
@@ -428,7 +428,7 @@ export const CalendarAndContact: React.FC = () => {
                 className="group relative rounded-2xl overflow-hidden border border-sky-100 cursor-pointer flex-1 bg-[#E5F5FA]"
               >
                 <img
-                  src="/images/campus-map.png"
+                  src={settings.media.campusMap}
                   alt="KF Bangkok Campus Map"
                   className="w-full h-full object-contain group-hover:scale-[1.02] transition-transform duration-300"
                 />
@@ -482,7 +482,7 @@ export const CalendarAndContact: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-white/15">
             <div className="md:col-span-5">
               <img
-                src="/images/logo-white.png"
+                src={settings.media.logoWhite}
                 alt="KF Bangkok"
                 className="h-10 w-auto mb-4"
               />
@@ -591,7 +591,7 @@ export const CalendarAndContact: React.FC = () => {
               </button>
             </div>
             <img
-              src="/images/campus-map.png"
+              src={settings.media.campusMap}
               alt="KF Bangkok Campus Map"
               className="w-full h-auto max-h-[80vh] object-contain rounded-2xl"
             />

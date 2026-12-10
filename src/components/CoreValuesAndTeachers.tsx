@@ -140,10 +140,11 @@ const ANIMAL_META: Record<
   },
 };
 
-const InteractiveValueCard: React.FC<{ item: CoreValueItem; lang: Language }> = ({
-  item,
-  lang,
-}) => {
+const InteractiveValueCard: React.FC<{
+  item: CoreValueItem;
+  lang: Language;
+  customImage?: string;
+}> = ({ item, lang, customImage }) => {
   const [hovered, setHovered] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [burstKey, setBurstKey] = useState(0);
@@ -220,9 +221,17 @@ const InteractiveValueCard: React.FC<{ item: CoreValueItem; lang: Language }> = 
         <span>{meta.animalName}</span>
       </span>
 
-      {/* Custom Illustrator-Style Cute Animal SVG */}
+      {/* Custom Illustrator-Style Cute Animal SVG (or Admin Custom Uploaded Icon) */}
       <div className="w-40 h-40 sm:w-44 sm:h-44 mb-3 flex items-center justify-center">
-        <CoreValueAnimalIllustration valueKey={item.key} isActive={isActive} />
+        {customImage ? (
+          <img
+            src={customImage}
+            alt={item.title}
+            className="w-36 h-36 object-contain rounded-3xl drop-shadow-sm"
+          />
+        ) : (
+          <CoreValueAnimalIllustration valueKey={item.key} isActive={isActive} />
+        )}
       </div>
 
       {/* Title & Copy */}
@@ -254,7 +263,7 @@ const InteractiveValueCard: React.FC<{ item: CoreValueItem; lang: Language }> = 
 };
 
 export const CoreValuesAndTeachers: React.FC = () => {
-  const { t, lang } = useLanguage();
+  const { t, lang, settings } = useLanguage();
   const [teacherTab, setTeacherTab] = useState<'all' | 'leadership' | 'teaching'>('all');
   const [showPosters, setShowPosters] = useState(false);
   const [lightboxImg, setLightboxImg] = useState<{ src: string; title: string } | null>(null);
@@ -280,9 +289,23 @@ export const CoreValuesAndTeachers: React.FC = () => {
 
           {/* 5 Interactive Animal Value Cards */}
           <div className="flex flex-wrap justify-center gap-6">
-            {t.coreValues.items.map((item) => (
-              <InteractiveValueCard key={item.key} item={item} lang={lang} />
-            ))}
+            {t.coreValues.items.map((item) => {
+              const overrideMap: Record<string, string> = {
+                creativity: settings.media.valCreativity,
+                quality: settings.media.valQuality,
+                truth: settings.media.valTruth,
+                goodness: settings.media.valGoodness,
+                forgiveness: settings.media.valForgiveness,
+              };
+              return (
+                <InteractiveValueCard
+                  key={item.key}
+                  item={item}
+                  lang={lang}
+                  customImage={overrideMap[item.key]}
+                />
+              );
+            })}
           </div>
         </div>
       </section>
@@ -340,8 +363,8 @@ export const CoreValuesAndTeachers: React.FC = () => {
           {showPosters && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-12">
               {[
-                { src: '/images/teachers-a.png', title: t.teachers.posterATitle },
-                { src: '/images/teachers-b.png', title: t.teachers.posterBTitle },
+                { src: settings.media.teachersPosterA, title: t.teachers.posterATitle },
+                { src: settings.media.teachersPosterB, title: t.teachers.posterBTitle },
               ].map((poster, i) => (
                 <button
                   key={i}

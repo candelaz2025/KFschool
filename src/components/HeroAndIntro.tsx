@@ -4,7 +4,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useSectionParallax } from '../hooks/useParallax';
 
 export const HeroAndIntro: React.FC = () => {
-  const { t } = useLanguage();
+  const { t, settings } = useLanguage();
   const [scrollY, setScrollY] = useState(0);
   const [mouseTilt, setMouseTilt] = useState({ x: 0, y: 0 });
   const introParallax = useSectionParallax(0.18);
@@ -50,7 +50,7 @@ export const HeroAndIntro: React.FC = () => {
           }}
         >
           <img
-            src="/images/hero-kids.png"
+            src={settings.media.heroBg}
             alt="KF Bangkok children holding K and F letters"
             className="w-full h-full object-cover object-center"
           />
@@ -143,7 +143,7 @@ export const HeroAndIntro: React.FC = () => {
               style={{ transform: `translate3d(0, ${introParallax.offset * -0.85}px, 0)` }}
             >
               <img
-                src="/images/mascot-wilhelm.webp"
+                src={settings.media.mascotWilhelm}
                 alt="Wilhelm mascot"
                 className="w-36 xl:w-44 h-auto drop-shadow-md animate-float-slow"
               />
@@ -164,12 +164,12 @@ export const HeroAndIntro: React.FC = () => {
               {/* Mobile Mascot Pair */}
               <div className="flex lg:hidden items-end justify-center gap-8 mb-10">
                 <img
-                  src="/images/mascot-wilhelm.webp"
+                  src={settings.media.mascotWilhelm}
                   alt="Wilhelm mascot"
                   className="w-24 sm:w-28 h-auto animate-float-slow"
                 />
                 <img
-                  src="/images/mascot-wilma.webp"
+                  src={settings.media.mascotWilma}
                   alt="Wilma mascot"
                   className="w-24 sm:w-28 h-auto animate-float-gentle"
                 />
@@ -201,7 +201,7 @@ export const HeroAndIntro: React.FC = () => {
               style={{ transform: `translate3d(0, ${introParallax.offset * 0.85}px, 0)` }}
             >
               <img
-                src="/images/mascot-wilma.webp"
+                src={settings.media.mascotWilma}
                 alt="Wilma mascot"
                 className="w-36 xl:w-44 h-auto drop-shadow-md animate-float-gentle"
               />

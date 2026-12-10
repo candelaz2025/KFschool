@@ -1,6 +1,56 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Language, TranslationContent, translations } from './translations';
 
+export interface SiteMedia {
+  logoBlue: string;
+  logoWhite: string;
+  heroBg: string;
+  mascotWilhelm: string;
+  mascotWilma: string;
+  norwayBanner: string;
+  curriculumAnimals: string;
+  teachersPosterA: string;
+  teachersPosterB: string;
+  empoweredBanner: string;
+  mascotEnrolment: string;
+  mascotSun: string;
+  campusMap: string;
+  partnerNormisjon: string;
+  partnerNexus: string;
+  partnerKfskolen: string;
+  partnerNxbangkok: string;
+  valCreativity: string;
+  valQuality: string;
+  valTruth: string;
+  valGoodness: string;
+  valForgiveness: string;
+}
+
+export const DEFAULT_SITE_MEDIA: SiteMedia = {
+  logoBlue: '/images/logo-blue.png',
+  logoWhite: '/images/logo-white.png',
+  heroBg: '/images/hero-kids.png',
+  mascotWilhelm: '/images/mascot-wilhelm.webp',
+  mascotWilma: '/images/mascot-wilma.webp',
+  norwayBanner: '/images/norway-to-thailand.jpg',
+  curriculumAnimals: '/images/curriculum-animals.webp',
+  teachersPosterA: '/images/teachers-a.png',
+  teachersPosterB: '/images/teachers-b.png',
+  empoweredBanner: '/images/classroom-music.jpg',
+  mascotEnrolment: '/images/mascot-enrolment.png',
+  mascotSun: '/images/mascot-sun.png',
+  campusMap: '/images/campus-map.png',
+  partnerNormisjon: '/images/partner-normisjon.png',
+  partnerNexus: '/images/partner-nexus.png',
+  partnerKfskolen: '/images/partner-kfskolen.png',
+  partnerNxbangkok: '/images/partner-nxbangkok.png',
+  valCreativity: '',
+  valQuality: '',
+  valTruth: '',
+  valGoodness: '',
+  valForgiveness: '',
+};
+
 export interface SiteSettings {
   snowEnabledDefault: boolean;
   show3DKids: boolean;
@@ -14,6 +64,7 @@ export interface SiteSettings {
   contactPhone: string;
   contactLine: string;
   contactEmail: string;
+  media: SiteMedia;
 }
 
 const DEFAULT_SETTINGS: SiteSettings = {
@@ -29,6 +80,7 @@ const DEFAULT_SETTINGS: SiteSettings = {
   contactPhone: '+66 97 345 2525',
   contactLine: '@KFBangkok',
   contactEmail: 'KFBangkok@nexusfellowship.com',
+  media: DEFAULT_SITE_MEDIA,
 };
 
 interface LanguageContextValue {
@@ -77,7 +129,11 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         });
       }
       if (data?.settings) {
-        setSettings({ ...DEFAULT_SETTINGS, ...data.settings });
+        setSettings({
+          ...DEFAULT_SETTINGS,
+          ...data.settings,
+          media: { ...DEFAULT_SITE_MEDIA, ...(data.settings.media || {}) },
+        });
       }
       setCmsOnline(true);
     } catch {

@@ -1,5 +1,8 @@
 import express from 'express';
 import cors from 'cors';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import {
   db,
@@ -28,9 +31,15 @@ initDatabase();
 
 const app = express();
 const PORT = Number(process.env.PORT || 4000);
+const HOST = process.env.HOST || '0.0.0.0';
+const UPLOADS_DIR = path.resolve(process.cwd(), 'server', 'data', 'uploads');
+const DIST_DIR = path.resolve(process.cwd(), 'dist');
+
+fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 app.use(cors());
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '10mb' }));
+app.use('/uploads', express.static(UPLOADS_DIR));
 
 // Health Check
 app.get('/api/health', (_req, res) => {
@@ -90,6 +99,34 @@ app.patch('/api/cms/:lang/:section', requireAdmin, (req: AuthedRequest, res) => 
 app.put('/api/settings', requireAdmin, (req: AuthedRequest, res) => {
   const updated = saveSiteSettings(req.body || {});
   res.json({ ok: true, settings: updated });
+});
+
+// ========================
+// MEDIA UPLOAD (ADMIN)
+// ========================
+app.post('/api/upload', requireAdmin, (req, res) => {
+  try {
+    const { filename, dataUrl } = req.body || {};
+    if (!dataUrl || typeof dataUrl !== 'string') {
+      res.status(400).json({ error: 'dataUrl is required' });
+      return;
+    }
+    const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,(.+)$/i);
+    if (!match) {
+      res.status(400).json({ error: 'Only PNG, JPG, WEBP, GIF, or SVG images are supported.' });
+      return;
+    }
+    const rawExt = match[1].toLowerCase().replace('svg+xml', 'svg').replace('jpeg', 'jpg');
+    const safeBase = String(filename || 'asset')
+      .replace(/[^a-zA-Z0-9_-]/g, '-')
+      .slice(0, 40);
+    const outName = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${safeBase}.${rawExt}`;
+    const buffer = Buffer.from(match[2], 'base64');
+    fs.writeFileSync(path.join(UPLOADS_DIR, outName), buffer);
+    res.status(201).json({ ok: true, url: `/uploads/${outName}`, filename: outName });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Upload failed' });
+  }
 });
 
 // ========================
@@ -401,8 +438,16 @@ app.post('/mcp', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`✅ KF Bangkok CMS Backend running at http://localhost:${PORT}`);
-  console.log(`🔌 MCP Streamable HTTP endpoint: http://localhost:${PORT}/mcp`);
+// Production Static Frontend Serving (when ./dist exists)
+if (fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
+  app.use(express.static(DIST_DIR));
+  app.get(/^\/(?!api|mcp|uploads).*/, (_req, res) => {
+    res.sendFile(path.join(DIST_DIR, 'index.html'));
+  });
+}
+
+app.listen(PORT, HOST, () => {
+  console.log(`✅ KF Bangkok CMS Backend running at http://${HOST}:${PORT}`);
+  console.log(`🔌 MCP Streamable HTTP endpoint: http://${HOST}:${PORT}/mcp`);
   console.log(`🗄️  SQLite database: ${DB_PATH}`);
 });

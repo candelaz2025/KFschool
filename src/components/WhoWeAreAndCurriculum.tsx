@@ -4,7 +4,7 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { useSectionParallax } from '../hooks/useParallax';
 
 export const WhoWeAreAndCurriculum: React.FC = () => {
-  const { t, lang } = useLanguage();
+  const { t, lang, settings } = useLanguage();
   const [wordIndex, setWordIndex] = useState(0);
   const bannerParallax = useSectionParallax(0.24);
 
@@ -29,7 +29,7 @@ export const WhoWeAreAndCurriculum: React.FC = () => {
         className="relative h-56 sm:h-72 md:h-80 overflow-hidden bg-[#1C538A]"
       >
         <img
-          src="/images/norway-to-thailand.jpg"
+          src={settings.media.norwayBanner}
           alt="From KF Skolen Norway to KF Bangkok Thailand"
           style={{ transform: `translate3d(0, ${bannerParallax.offset}px, 0) scale(1.22)` }}
           className="w-full h-full object-cover object-center will-change-transform"
@@ -113,7 +113,7 @@ export const WhoWeAreAndCurriculum: React.FC = () => {
             <div className="lg:col-span-5 flex justify-center">
               <div className="bg-white/85 rounded-3xl p-6 sm:p-8 shadow-sm border border-[#00958C]/15 max-w-md w-full">
                 <img
-                  src="/images/curriculum-animals.webp"
+                  src={settings.media.curriculumAnimals}
                   alt="KF Bangkok Norwegian Curriculum Mascots"
                   className="w-full h-auto object-contain mx-auto animate-float-slow"
                 />

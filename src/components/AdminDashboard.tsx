@@ -12,24 +12,28 @@ import {
   FileEdit,
   Globe,
   HelpCircle,
+  Image as ImageIcon,
   LayoutDashboard,
   LogOut,
   Menu,
   Play,
   Plus,
   RefreshCw,
+  RotateCcw,
   Save,
   Search,
   Settings,
   ShieldCheck,
   Sparkles,
   Trash2,
+  Upload,
   Users,
   X,
 } from 'lucide-react';
 import { useAuth, MemberProfile } from '../context/AuthContext';
-import { useLanguage, SiteSettings } from '../i18n/LanguageContext';
+import { useLanguage, SiteSettings, SiteMedia, DEFAULT_SITE_MEDIA } from '../i18n/LanguageContext';
 import { Language } from '../i18n/translations';
+import { adminUiCopy } from '../i18n/adminUiTranslations';
 import { CmsVisualEditor } from './CmsVisualEditor';
 
 interface AdminDashboardProps {
@@ -37,7 +41,7 @@ interface AdminDashboardProps {
   onClose: () => void;
 }
 
-type DashboardView = 'overview' | 'content' | 'settings' | 'members' | 'inquiries' | 'mcp' | 'guide';
+type DashboardView = 'overview' | 'content' | 'media' | 'settings' | 'members' | 'inquiries' | 'mcp' | 'guide';
 
 interface InquiryRow {
   id: number;
@@ -86,10 +90,15 @@ const STATUS_STYLE: Record<string, string> = {
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose }) => {
   const { token, user, logout } = useAuth();
-  const { allContent, settings, refreshCms } = useLanguage();
+  const { allContent, settings, refreshCms, lang: siteLang } = useLanguage();
 
+  const [uiLang, setUiLang] = useState<Language>(siteLang);
   const [view, setView] = useState<DashboardView>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [walkthroughStep, setWalkthroughStep] = useState<number | null>(null);
+  const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+
+  const ui = adminUiCopy[uiLang] || adminUiCopy.en;
 
   // Content Editor State
   const [editLang, setEditLang] = useState<Language>('th');
@@ -356,14 +365,198 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
     2
   );
 
+  const MEDIA_SLOTS: { key: keyof SiteMedia; label: string; group: string }[] = [
+    { key: 'logoBlue', label: 'Header Logo (Blue)', group: 'Brand & Hero' },
+    { key: 'logoWhite', label: 'Footer Logo (White)', group: 'Brand & Hero' },
+    { key: 'heroBg', label: 'Hero Background Photo', group: 'Brand & Hero' },
+    { key: 'mascotWilhelm', label: 'Mascot: Wilhelm (Left)', group: 'Mascots & Banners' },
+    { key: 'mascotWilma', label: 'Mascot: Wilma (Right)', group: 'Mascots & Banners' },
+    { key: 'norwayBanner', label: 'Norway-to-Thailand Banner', group: 'Mascots & Banners' },
+    { key: 'curriculumAnimals', label: 'Curriculum Animals Illustration', group: 'Mascots & Banners' },
+    { key: 'empoweredBanner', label: 'Every Child Empowered Photo', group: 'Mascots & Banners' },
+    { key: 'mascotEnrolment', label: 'Calendar Enrolment Monkey', group: 'Mascots & Banners' },
+    { key: 'mascotSun', label: 'Calendar Sun Mascot', group: 'Mascots & Banners' },
+    { key: 'campusMap', label: 'Illustrated Campus Map', group: 'Maps & Teachers' },
+    { key: 'teachersPosterA', label: 'Teachers Poster A (Leadership)', group: 'Maps & Teachers' },
+    { key: 'teachersPosterB', label: 'Teachers Poster B (Teachers)', group: 'Maps & Teachers' },
+    { key: 'valCreativity', label: 'Core Value: Creativity (Optional Custom Icon)', group: 'Core Value Icons' },
+    { key: 'valQuality', label: 'Core Value: Quality (Optional Custom Icon)', group: 'Core Value Icons' },
+    { key: 'valTruth', label: 'Core Value: Truth (Optional Custom Icon)', group: 'Core Value Icons' },
+    { key: 'valGoodness', label: 'Core Value: Goodness (Optional Custom Icon)', group: 'Core Value Icons' },
+    { key: 'valForgiveness', label: 'Core Value: Forgiveness (Optional Custom Icon)', group: 'Core Value Icons' },
+    { key: 'partnerNormisjon', label: 'Partner: Normisjon Logo', group: 'Partners' },
+    { key: 'partnerNexus', label: 'Partner: Nexus Foundation Logo', group: 'Partners' },
+    { key: 'partnerKfskolen', label: 'Partner: KF Skolen Logo', group: 'Partners' },
+    { key: 'partnerNxbangkok', label: 'Partner: NX Bangkok Logo', group: 'Partners' },
+  ];
+
+  const WALKTHROUGH_STEPS: {
+    view: DashboardView;
+    title: Record<Language, string>;
+    desc: Record<Language, string>;
+  }[] = [
+    {
+      view: 'overview',
+      title: {
+        en: 'Step 1/7 — Overview & Admissions Pipeline',
+        th: 'ขั้นที่ 1/7 — หน้าภาพรวมและสถิติผู้สมัคร',
+        zh: '第 1/7 步 — 数据概览与招生漏斗',
+        no: 'Steg 1/7 — Oversikt og opptaksløp',
+      },
+      desc: {
+        en: 'Monitor total members, new campus tour inquiries, active languages, and MCP status in real time.',
+        th: 'ดูภาพรวมสมาชิก คิวนัดเยี่ยมชมใหม่ 4 ภาษา และสถานะ MCP Server ได้ทันทีจากหน้านี้',
+        zh: '实时查看会员总数、新预约参观、4 种语言及 MCP 服务器在线状态。',
+        no: 'Overvåk medlemmer, nye besøksforespørsler, språk og MCP-status i sanntid.',
+      },
+    },
+    {
+      view: 'content',
+      title: {
+        en: 'Step 2/7 — 4-Language Visual Content Editor',
+        th: 'ขั้นที่ 2/7 — แก้ไขข้อความหน้าเว็บ 4 ภาษา',
+        zh: '第 2/7 步 — 4 种语言网页文案编辑',
+        no: 'Steg 2/7 — Rediger innhold på 4 språk',
+      },
+      desc: {
+        en: 'Select EN / 中文 / TH / NO and pick any of the 14 sections to update headlines, curriculum, or calendar with a user-friendly form.',
+        th: 'เลือกภาษา (EN / 中文 / TH / NO) และหัวข้อที่ต้องการ แก้ไขผ่านฟอร์มง่ายๆ แล้วกดบันทึกได้ทันที',
+        zh: '选择语言与页面模块，通过可视化表单修改文案后点击保存即可实时生效。',
+        no: 'Velg språk og seksjon, oppdater feltene i skjemaet og lagre endringene.',
+      },
+    },
+    {
+      view: 'media',
+      title: {
+        en: 'Step 3/7 — Media & Icons Studio',
+        th: 'ขั้นที่ 3/7 — ปรับรูปภาพและไอคอนทุกส่วนบนเว็บ',
+        zh: '第 3/7 步 — 全站图片与图标管理',
+        no: 'Steg 3/7 — Bilder og ikoner på hele nettsiden',
+      },
+      desc: {
+        en: 'Upload new logos, Hero photos, mascots, campus maps, or custom Core Value icons directly from your computer or paste any image URL.',
+        th: 'อัปโหลดโลโก้ ภาพ Hero มาสคอต แผนที่ หรือไอคอนค่านิยมใหม่จากเครื่องของคุณ หรือวางลิงก์รูปภาพได้ทุกจุด',
+        zh: '直接上传或粘贴图片链接，自由替换全站 Logo、主图、吉祥物、地图及核心价值观图标。',
+        no: 'Last opp nye logoer, hovedbilder, maskoter, kart eller egne kjerneverdi-ikoner.',
+      },
+    },
+    {
+      view: 'settings',
+      title: {
+        en: 'Step 4/7 — Effects & Top Announcement Bar',
+        th: 'ขั้นที่ 4/7 — ตั้งค่า Snow, เด็ก 3D และแถบประกาศ',
+        zh: '第 4/7 步 — 特效开关与顶部公告栏',
+        no: 'Steg 4/7 — Snø, 3D-barn og toppbanner',
+      },
+      desc: {
+        en: 'Toggle Snowfall, 3D Kids Playground, and update the 4-language top announcement banner.',
+        th: 'เปิด-ปิดเอฟเฟกต์หิมะ สนามเด็กเล่น 3D และแก้ข้อความแถบประกาศด้านบนทั้ง 4 ภาษา',
+        zh: '一键开关雪花和 3D 儿童场景，并配置 4 种语言的顶部欢迎公告。',
+        no: 'Slå av/på snøfall, 3D-lekeplass og oppdater kunngjøringsbanneret.',
+      },
+    },
+    {
+      view: 'members',
+      title: {
+        en: 'Step 5/7 — Member & Role Management',
+        th: 'ขั้นที่ 5/7 — จัดการสมาชิกและสิทธิ์การใช้งาน',
+        zh: '第 5/7 步 — 会员与角色权限管理',
+        no: 'Steg 5/7 — Medlemmer og roller',
+      },
+      desc: {
+        en: 'Search parents, teachers, and admins, create new accounts, or update user roles.',
+        th: 'ค้นหา เพิ่มบัญชีครู/ผู้ปกครอง และปรับสิทธิ์การใช้งาน (parent / teacher / admin)',
+        zh: '搜索家长、教师与管理员，创建新账号或调整角色权限。',
+        no: 'Søk etter brukere, opprett nye kontoer og endre roller.',
+      },
+    },
+    {
+      view: 'inquiries',
+      title: {
+        en: 'Step 6/7 — Campus Visit Inquiries',
+        th: 'ขั้นที่ 6/7 — ติดตามคิวนัดเยี่ยมชมโรงเรียน',
+        zh: '第 6/7 步 — 校园参观预约跟进',
+        no: 'Steg 6/7 — Skolebesøk og forespørsler',
+      },
+      desc: {
+        en: 'Track every parent inquiry from New → Contacted → Scheduled → Enrolled and save internal notes.',
+        th: 'อัปเดตสถานะผู้ปกครองตั้งแต่ New → Contacted → Scheduled → Enrolled พร้อมบันทึกโน้ตช่วยจำ',
+        zh: '追踪家长预约状态（新提交 → 已联系 → 已预约 → 已入学）并记录备注。',
+        no: 'Følg opp forespørsler fra Ny til Innmeldt og legg inn interne notater.',
+      },
+    },
+    {
+      view: 'mcp',
+      title: {
+        en: 'Step 7/7 — AI Automation via MCP Server',
+        th: 'ขั้นที่ 7/7 — สั่งงานด้วย AI ผ่าน MCP Server',
+        zh: '第 7/7 步 — 通过 MCP 连接 AI 助手',
+        no: 'Steg 7/7 — AI-automatisering via MCP',
+      },
+      desc: {
+        en: 'Copy the MCP config for Antigravity or Claude Desktop and test all 8 MCP tools live right here!',
+        th: 'คัดลอก Config ไปเชื่อมต่อ AI Agent และทดสอบเรียกใช้ MCP Tools ทั้ง 8 ตัวได้ทันที!',
+        zh: '复制 MCP 配置连接 AI 助手，并在此直接测试 8 个 MCP 工具！',
+        no: 'Kopier MCP-oppsettet og test alle 8 MCP-verktøyene direkte her!',
+      },
+    },
+  ];
+
+  const handleUploadMediaFile = async (key: keyof SiteMedia, file: File) => {
+    if (!token) return;
+    setUploadingKey(key);
+    setErrorMsg('');
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Failed to read file'));
+        reader.readAsDataURL(file);
+      });
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ filename: key, dataUrl }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        setErrorMsg(d.error || 'Upload failed');
+        return;
+      }
+      const nextSettings: SiteSettings = {
+        ...draftSettings,
+        media: { ...draftSettings.media, [key]: d.url },
+      };
+      setDraftSettings(nextSettings);
+      await fetch('/api/settings', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(nextSettings),
+      });
+      await refreshCms();
+      showToast(`Updated ${key} image!`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Upload failed');
+    } finally {
+      setUploadingKey(null);
+    }
+  };
+
   const navItems: { id: DashboardView; label: string; icon: React.FC<{ className?: string }>; badge?: number }[] = [
-    { id: 'overview', label: 'ภาพรวม (Overview)', icon: LayoutDashboard },
-    { id: 'content', label: 'แก้ไขเนื้อหาเว็บ (CMS)', icon: FileEdit },
-    { id: 'settings', label: 'ตั้งค่า & Effects', icon: Settings },
-    { id: 'members', label: 'จัดการสมาชิก', icon: Users, badge: members.length },
-    { id: 'inquiries', label: 'คิวนัดเยี่ยมชม', icon: ClipboardList, badge: inquiryStats.new || undefined },
-    { id: 'mcp', label: 'เชื่อมต่อ MCP', icon: Cpu },
-    { id: 'guide', label: 'สอนการใช้งาน', icon: BookOpen },
+    { id: 'overview', label: ui.nav.overview, icon: LayoutDashboard },
+    { id: 'content', label: ui.nav.content, icon: FileEdit },
+    { id: 'media', label: uiLang === 'th' ? 'รูปภาพ & ไอคอน' : uiLang === 'zh' ? '图片与图标' : uiLang === 'no' ? 'Bilder & Ikoner' : 'Media & Icons', icon: ImageIcon },
+    { id: 'settings', label: ui.nav.settings, icon: Settings },
+    { id: 'members', label: ui.nav.members, icon: Users, badge: members.length },
+    { id: 'inquiries', label: ui.nav.inquiries, icon: ClipboardList, badge: inquiryStats.new || undefined },
+    { id: 'mcp', label: ui.nav.mcp, icon: Cpu },
+    { id: 'guide', label: ui.nav.guide, icon: BookOpen },
   ];
 
   const currentViewTitle = navItems.find((n) => n.id === view)?.label || 'Dashboard';
@@ -445,7 +638,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
             className="w-full flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white text-xs font-bold py-2.5 rounded-xl transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>กลับสู่หน้าเว็บไซต์</span>
+            <span>{ui.backToSite}</span>
           </button>
 
           <div className="flex items-center justify-between px-2 pt-1 text-xs text-sky-200/80">
@@ -456,7 +649,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                 logout();
                 onClose();
               }}
-              title="ออกจากระบบ"
+              title={ui.signOutTooltip}
               className="p-1.5 rounded-lg hover:bg-rose-500/20 text-rose-300 cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
@@ -480,7 +673,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
             <div>
               <h1 className="text-lg sm:text-xl font-bold text-[#1C538A]">{currentViewTitle}</h1>
               <p className="text-xs text-slate-500 hidden sm:block">
-                ระบบจัดการเว็บไซต์ KF Bangkok • เชื่อมต่อ SQLite & MCP Real-time
+                {ui.headerSubtitle}
               </p>
             </div>
           </div>
@@ -492,11 +685,54 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                 <span>{statusMsg}</span>
               </span>
             )}
+
+            {/* Admin UI Language Switcher */}
+            <div
+              role="group"
+              aria-label="Admin Dashboard language"
+              className="inline-flex items-center bg-slate-100 border border-slate-200 rounded-full p-0.5"
+            >
+              {(
+                [
+                  { code: 'en', label: 'EN', flag: '🇬🇧' },
+                  { code: 'zh', label: '中文', flag: '🇨🇳' },
+                  { code: 'th', label: 'TH', flag: '🇹🇭' },
+                  { code: 'no', label: 'NO', flag: '🇳🇴' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.code}
+                  type="button"
+                  onClick={() => setUiLang(item.code)}
+                  className={`flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+                    uiLang === item.code
+                      ? 'bg-[#1C538A] text-white shadow-2xs'
+                      : 'text-slate-600 hover:text-[#1C538A]'
+                  }`}
+                >
+                  <span aria-hidden="true">{item.flag}</span>
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setView('overview');
+                setWalkthroughStep(0);
+              }}
+              className="hidden md:inline-flex items-center gap-1.5 bg-[#FAA819] hover:bg-[#e5960b] text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs cursor-pointer"
+            >
+              <Play className="w-3.5 h-3.5" />
+              <span>{uiLang === 'th' ? 'ทัวร์สอนใช้งาน' : uiLang === 'zh' ? '互动导览' : 'Walkthrough'}</span>
+            </button>
+
             <button
               type="button"
               onClick={loadAdminData}
               className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
-              title="รีเฟรชข้อมูล"
+              title={ui.refreshTooltip}
             >
               <RefreshCw className="w-4 h-4" />
             </button>
@@ -506,7 +742,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
               className="hidden sm:inline-flex items-center gap-1.5 bg-[#E5F5FA] hover:bg-sky-100 text-[#1C538A] text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>ดูหน้าเว็บจริง</span>
+              <span>{ui.viewLiveSite}</span>
             </button>
           </div>
         </header>
@@ -526,42 +762,42 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-bold text-slate-500">สมาชิกทั้งหมด</span>
+                    <span className="text-xs font-bold text-slate-500">{ui.overview.totalMembers}</span>
                     <div className="w-9 h-9 rounded-xl bg-[#E5F5FA] text-[#2397C8] flex items-center justify-center">
                       <Users className="w-4 h-4" />
                     </div>
                   </div>
                   <div className="text-3xl font-bold text-[#1C538A]">{members.length}</div>
-                  <div className="text-xs text-slate-500 mt-1">ผู้ปกครอง ครู และแอดมิน</div>
+                  <div className="text-xs text-slate-500 mt-1">{ui.overview.totalMembersSub}</div>
                 </div>
 
                 <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-bold text-slate-500">คิวนัดเยี่ยมชมโรงเรียน</span>
+                    <span className="text-xs font-bold text-slate-500">{ui.overview.inquiriesTitle}</span>
                     <div className="w-9 h-9 rounded-xl bg-[#FEF4E5] text-[#FAA819] flex items-center justify-center">
                       <ClipboardList className="w-4 h-4" />
                     </div>
                   </div>
                   <div className="text-3xl font-bold text-[#1C538A]">{inquiries.length}</div>
                   <div className="text-xs text-[#D91C5C] font-semibold mt-1">
-                    รอติดต่อใหม่ {inquiryStats.new} รายการ
+                    {ui.overview.newCountPrefix}{inquiryStats.new}{ui.overview.newCountSuffix}
                   </div>
                 </div>
 
                 <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-bold text-slate-500">ระบบภาษาหน้าเว็บ</span>
+                    <span className="text-xs font-bold text-slate-500">{ui.overview.languagesTitle}</span>
                     <div className="w-9 h-9 rounded-xl bg-[#E5F3F2] text-[#00958C] flex items-center justify-center">
                       <Globe className="w-4 h-4" />
                     </div>
                   </div>
-                  <div className="text-3xl font-bold text-[#1C538A]">4 ภาษา</div>
-                  <div className="text-xs text-slate-500 mt-1">🇹🇭 ไทย • 🇬🇧 EN • 🇳🇴 Norsk • 🇨🇳 中文</div>
+                  <div className="text-3xl font-bold text-[#1C538A]">4</div>
+                  <div className="text-xs text-slate-500 mt-1">{ui.overview.languagesSub}</div>
                 </div>
 
                 <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-bold text-slate-500">MCP Server</span>
+                    <span className="text-xs font-bold text-slate-500">{ui.overview.mcpTitle}</span>
                     <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                       <Cpu className="w-4 h-4" />
                     </div>
@@ -571,7 +807,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                     <span>ONLINE</span>
                   </div>
                   <div className="text-xs text-slate-500 mt-2">
-                    {mcpInfo?.tools.length || 8} Tools พร้อมใช้งาน
+                    {mcpInfo?.tools.length || 8} {ui.overview.mcpSubSuffix}
                   </div>
                 </div>
               </div>
@@ -583,23 +819,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                   <div className="flex items-center justify-between mb-5">
                     <h2 className="font-bold text-[#1C538A] flex items-center gap-2">
                       <BarChart3 className="w-5 h-5 text-[#2397C8]" />
-                      <span>สถานะผู้สนใจสมัครเรียน (Admissions Pipeline)</span>
+                      <span>{ui.overview.pipelineTitle}</span>
                     </h2>
                     <button
                       type="button"
                       onClick={() => setView('inquiries')}
                       className="text-xs font-bold text-[#2397C8] hover:underline cursor-pointer"
                     >
-                      ดูทั้งหมด →
+                      {ui.overview.viewAll}
                     </button>
                   </div>
 
                   <div className="space-y-3.5">
                     {[
-                      { key: 'new', label: 'เข้ามาใหม่ (New)', count: inquiryStats.new, color: '#2397C8' },
-                      { key: 'contacted', label: 'ติดต่อแล้ว (Contacted)', count: inquiryStats.contacted, color: '#FAA819' },
-                      { key: 'scheduled', label: 'นัดเยี่ยมชมแล้ว (Scheduled)', count: inquiryStats.scheduled, color: '#8B5CF6' },
-                      { key: 'enrolled', label: 'สมัครเรียนแล้ว (Enrolled)', count: inquiryStats.enrolled, color: '#00958C' },
+                      { key: 'new', label: ui.overview.pipelineStages.new, count: inquiryStats.new, color: '#2397C8' },
+                      { key: 'contacted', label: ui.overview.pipelineStages.contacted, count: inquiryStats.contacted, color: '#FAA819' },
+                      { key: 'scheduled', label: ui.overview.pipelineStages.scheduled, count: inquiryStats.scheduled, color: '#8B5CF6' },
+                      { key: 'enrolled', label: ui.overview.pipelineStages.enrolled, count: inquiryStats.enrolled, color: '#00958C' },
                     ].map((row) => {
                       const pct = inquiries.length > 0 ? Math.round((row.count / inquiries.length) * 100) : 0;
                       return (
@@ -624,30 +860,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                 <div className="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200 shadow-2xs space-y-3">
                   <h2 className="font-bold text-[#1C538A] flex items-center gap-2 mb-4">
                     <Sparkles className="w-5 h-5 text-[#FAA819]" />
-                    <span>ทางลัดจัดการระบบ (Quick Actions)</span>
+                    <span>{ui.overview.quickActionsTitle}</span>
                   </h2>
                   {[
                     {
-                      title: 'แก้ไขข้อความหน้าแรก (Hero & Intro)',
-                      desc: 'ปรับหัวข้อ คำทักทาย และปุ่ม CTA ทั้ง 3 ภาษา',
+                      ...ui.overview.quickActions[0],
                       action: () => {
                         setEditSection('hero');
                         setView('content');
                       },
                     },
                     {
-                      title: 'เปิด/ปิด เอฟเฟกต์หิมะ & เด็ก 3D',
-                      desc: 'ตั้งค่า Snow Effect, 3D Kids และแถบประกาศด้านบน',
+                      ...ui.overview.quickActions[1],
                       action: () => setView('settings'),
                     },
                     {
-                      title: 'เพิ่มบัญชีครู / ผู้ปกครอง',
-                      desc: 'จัดการสิทธิ์สมาชิกในโรงเรียน',
+                      ...ui.overview.quickActions[2],
                       action: () => setView('members'),
                     },
                     {
-                      title: 'ทดสอบสั่งงานผ่าน MCP Server',
-                      desc: 'ดู Endpoint และลองเรียก Tools โดยตรง',
+                      ...ui.overview.quickActions[3],
                       action: () => setView('mcp'),
                     },
                   ].map((q, idx) => (
@@ -672,14 +904,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
               {/* Left Selector */}
               <div className="lg:col-span-4 xl:col-span-3 space-y-4">
                 <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs">
-                  <div className="text-xs font-bold text-slate-500 mb-2">1. เลือกภาษาที่ต้องการแก้</div>
+                  <div className="text-xs font-bold text-slate-500 mb-2">{ui.content.step1Lang}</div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                     {(
                       [
-                        { code: 'th', label: '🇹🇭 ไทย' },
                         { code: 'en', label: '🇬🇧 EN' },
-                        { code: 'no', label: '🇳🇴 NO' },
                         { code: 'zh', label: '🇨🇳 中文' },
+                        { code: 'th', label: '🇹🇭 ไทย' },
+                        { code: 'no', label: '🇳🇴 NO' },
                       ] as const
                     ).map((l) => (
                       <button
@@ -699,7 +931,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                 </div>
 
                 <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs">
-                  <div className="text-xs font-bold text-slate-500 mb-2">2. เลือกหัวข้อบนหน้าเว็บ</div>
+                  <div className="text-xs font-bold text-slate-500 mb-2">{ui.content.step2Section}</div>
                   <div className="space-y-1 max-h-[480px] overflow-y-auto pr-1">
                     {SECTION_MENU.map((sec) => (
                       <button
@@ -729,7 +961,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                       {SECTION_MENU.find((s) => s.id === editSection)?.label}
                     </h2>
                     <p className="text-xs text-slate-500">
-                      ภาษาที่กำลังแก้ไข: <strong className="uppercase text-[#D91C5C]">{editLang}</strong>
+                      {ui.content.editingPrefix} <strong className="uppercase text-[#D91C5C]">{editLang}</strong>
                     </p>
                   </div>
 
@@ -751,7 +983,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                           editorMode === 'visual' ? 'bg-white text-[#1C538A] shadow-2xs' : 'text-slate-600'
                         }`}
                       >
-                        ฟอร์มใช้งานง่าย
+                        {ui.content.visualMode}
                       </button>
                       <button
                         type="button"
@@ -764,7 +996,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                         }`}
                       >
                         <Code2 className="w-3.5 h-3.5" />
-                        <span>JSON</span>
+                        <span>{ui.content.jsonMode}</span>
                       </button>
                     </div>
 
@@ -774,7 +1006,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                       className="inline-flex items-center gap-1.5 bg-[#00958C] hover:bg-[#007a73] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-xs cursor-pointer"
                     >
                       <Save className="w-4 h-4" />
-                      <span>บันทึกการเปลี่ยนแปลง</span>
+                      <span>{ui.content.saveBtn}</span>
                     </button>
                   </div>
                 </div>
@@ -799,6 +1031,114 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
             </div>
           )}
 
+          {/* ================= MEDIA & ICONS STUDIO ================= */}
+          {view === 'media' && (
+            <div className="space-y-6">
+              <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-base sm:text-lg font-bold text-[#1C538A]">
+                    {uiLang === 'th'
+                      ? 'จัดการรูปภาพ โลโก้ และไอคอนทุกส่วนบนเว็บไซต์'
+                      : 'Customize Website Images, Logos & Icons'}
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    {uiLang === 'th'
+                      ? 'อัปโหลดรูปใหม่จากเครื่องหรือวางลิงก์ URL แล้วกดบันทึกเพื่ออัปเดตบนหน้าเว็บทันที'
+                      : 'Upload an image file or paste any URL, then click Save to update live.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSaveSettings}
+                  className="inline-flex items-center gap-2 bg-[#00958C] hover:bg-[#007a73] text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs cursor-pointer"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>{ui.content.saveBtn}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {MEDIA_SLOTS.map((slot) => {
+                  const currentVal = draftSettings.media?.[slot.key] ?? '';
+                  const previewSrc = currentVal || DEFAULT_SITE_MEDIA[slot.key];
+                  return (
+                    <div
+                      key={slot.key}
+                      className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex flex-col justify-between gap-3"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#00958C] bg-[#E5F3F2] px-2.5 py-0.5 rounded-full">
+                            {slot.group}
+                          </span>
+                          {currentVal !== DEFAULT_SITE_MEDIA[slot.key] && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDraftSettings((prev) => ({
+                                  ...prev,
+                                  media: { ...prev.media, [slot.key]: DEFAULT_SITE_MEDIA[slot.key] },
+                                }))
+                              }
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-[#1C538A] cursor-pointer"
+                              title="Reset to default"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              <span>Reset</span>
+                            </button>
+                          )}
+                        </div>
+                        <div className="text-sm font-bold text-[#1C538A] mb-2">{slot.label}</div>
+                        <div className="h-28 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden p-2 mb-3">
+                          {previewSrc ? (
+                            <img
+                              src={previewSrc}
+                              alt={slot.label}
+                              className="max-h-full max-w-full object-contain"
+                            />
+                          ) : (
+                            <span className="text-xs text-slate-400">Default Illustrator SVG</span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <input
+                          type="text"
+                          value={currentVal}
+                          onChange={(e) =>
+                            setDraftSettings((prev) => ({
+                              ...prev,
+                              media: { ...prev.media, [slot.key]: e.target.value },
+                            }))
+                          }
+                          placeholder="/images/... or https://..."
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-mono"
+                        />
+                        <label className="w-full inline-flex items-center justify-center gap-1.5 bg-[#E5F5FA] hover:bg-sky-100 text-[#1C538A] font-bold text-xs py-2 rounded-xl cursor-pointer transition-colors">
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>
+                            {uploadingKey === slot.key ? 'Uploading...' : 'Upload Image'}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handleUploadMediaFile(slot.key, file);
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* ================= SETTINGS & EFFECTS ================= */}
           {view === 'settings' && (
             <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-2xs max-w-3xl space-y-6">
@@ -806,18 +1146,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                 {[
                   {
                     key: 'snowEnabledDefault' as const,
-                    label: '❄️ Snow Effect',
-                    desc: 'เปิดหิมะโปรยปรายบนหน้าเว็บ',
+                    label: ui.settings.snowLabel,
+                    desc: ui.settings.snowDesc,
                   },
                   {
                     key: 'show3DKids' as const,
-                    label: '🧊 3D Kids Scene',
-                    desc: 'แสดงสนามเด็กเล่น 3 มิติ',
+                    label: ui.settings.kids3dLabel,
+                    desc: ui.settings.kids3dDesc,
                   },
                   {
                     key: 'announcementEnabled' as const,
-                    label: '📢 แถบประกาศบนสุด',
-                    desc: 'แสดงข้อความต้อนรับด้านบน',
+                    label: ui.settings.announcementLabel,
+                    desc: ui.settings.announcementDesc,
                   },
                 ].map((toggle) => (
                   <label
@@ -842,7 +1182,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
 
               <div className="space-y-3 bg-[#E5F5FA]/60 p-5 rounded-2xl border border-sky-100">
                 <h3 className="text-sm font-bold text-[#1C538A]">
-                  ข้อความแถบประกาศด้านบน (4 ภาษา)
+                  {ui.settings.announcementHeader}
                 </h3>
                 {(['th', 'en', 'no', 'zh'] as Language[]).map((l) => (
                   <div key={l}>
@@ -870,7 +1210,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                 className="inline-flex items-center gap-2 bg-[#FAA819] hover:bg-[#e5960b] text-white font-bold text-sm px-6 py-3 rounded-xl shadow-sm cursor-pointer"
               >
                 <Save className="w-4 h-4" />
-                <span>บันทึกการตั้งค่าเว็บไซต์</span>
+                <span>{ui.settings.saveBtn}</span>
               </button>
             </div>
           )}
@@ -885,7 +1225,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
               >
                 <input
                   required
-                  placeholder="ชื่อ-นามสกุล *"
+                  placeholder={ui.members.namePlaceholder}
                   value={newMember.full_name}
                   onChange={(e) => setNewMember((p) => ({ ...p, full_name: e.target.value }))}
                   className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
@@ -893,13 +1233,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                 <input
                   required
                   type="email"
-                  placeholder="Email *"
+                  placeholder={ui.members.emailPlaceholder}
                   value={newMember.email}
                   onChange={(e) => setNewMember((p) => ({ ...p, email: e.target.value }))}
                   className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
                 />
                 <input
-                  placeholder="Password (default: member1234)"
+                  placeholder={ui.members.passwordPlaceholder}
                   value={newMember.password}
                   onChange={(e) => setNewMember((p) => ({ ...p, password: e.target.value }))}
                   className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
@@ -914,7 +1254,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                   <option value="admin">admin</option>
                 </select>
                 <input
-                  placeholder="ชื่อน้อง"
+                  placeholder={ui.members.childPlaceholder}
                   value={newMember.child_name}
                   onChange={(e) => setNewMember((p) => ({ ...p, child_name: e.target.value }))}
                   className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
@@ -924,7 +1264,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                   className="inline-flex items-center justify-center gap-1 bg-[#00958C] hover:bg-[#007a73] text-white font-bold text-xs py-2.5 rounded-xl cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>เพิ่มสมาชิก</span>
+                  <span>{ui.members.addBtn}</span>
                 </button>
               </form>
 
@@ -937,7 +1277,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                       type="text"
                       value={memberSearch}
                       onChange={(e) => setMemberSearch(e.target.value)}
-                      placeholder="ค้นหาชื่อ, อีเมล หรือชื่อน้อง..."
+                      placeholder={ui.members.searchPlaceholder}
                       className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs"
                     />
                   </div>
@@ -963,11 +1303,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 text-slate-500 uppercase">
                       <tr>
-                        <th className="px-4 py-3">ID</th>
-                        <th className="px-4 py-3">สมาชิก</th>
-                        <th className="px-4 py-3">สิทธิ์ (Role)</th>
-                        <th className="px-4 py-3">ชื่อน้อง / เบอร์โทร</th>
-                        <th className="px-4 py-3 text-right">จัดการ</th>
+                        <th className="px-4 py-3">{ui.members.colId}</th>
+                        <th className="px-4 py-3">{ui.members.colMember}</th>
+                        <th className="px-4 py-3">{ui.members.colRole}</th>
+                        <th className="px-4 py-3">{ui.members.colChildPhone}</th>
+                        <th className="px-4 py-3 text-right">{ui.members.colActions}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -1034,7 +1374,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
 
               {filteredInquiries.length === 0 ? (
                 <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500 text-sm">
-                  ยังไม่มีรายการนัดเยี่ยมชมในสถานะนี้
+                  {ui.inquiries.empty}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-3">
@@ -1074,7 +1414,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                           onChange={(e) =>
                             setNotesDraft((prev) => ({ ...prev, [inq.id]: e.target.value }))
                           }
-                          placeholder="บันทึกช่วยจำแอดมิน..."
+                          placeholder={ui.inquiries.notePlaceholder}
                           className="rounded-xl border border-slate-200 px-3 py-2 text-xs min-w-[200px]"
                         />
                         <select
@@ -1096,7 +1436,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                           }
                           className="bg-[#00958C] hover:bg-[#007a73] text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer"
                         >
-                          บันทึกโน้ต
+                          {ui.inquiries.saveNoteBtn}
                         </button>
                       </div>
                     </div>
@@ -1114,7 +1454,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                   <div className="flex items-center justify-between mb-2">
                     <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#FAA819]">
                       <Cpu className="w-4 h-4" />
-                      <span>KF Bangkok MCP Server</span>
+                      <span>{ui.mcp.title}</span>
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full">
                       <span className="w-2 h-2 rounded-full bg-emerald-400" />
@@ -1122,7 +1462,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                     </span>
                   </div>
                   <p className="text-xs text-sky-100/90 leading-relaxed mb-3">
-                    เชื่อมต่อ AI Agent (Antigravity, Claude Desktop, Cursor) เข้ากับระบบ CMS และสมาชิกของ KF Bangkok ได้ทันที:
+                    {ui.mcp.desc}
                   </p>
                   <div className="text-xs font-mono bg-black/30 rounded-xl p-3 space-y-1 text-sky-200">
                     <div>HTTP MCP: {mcpInfo?.httpUrl || 'http://localhost:4000/mcp'}</div>
@@ -1154,7 +1494,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
 
               <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
                 <h3 className="text-sm font-bold text-[#1C538A]">
-                  ทดสอบเรียกใช้ MCP Tool สดๆ
+                  {ui.mcp.testerTitle}
                 </h3>
                 <select
                   value={selectedTool}
@@ -1185,7 +1525,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                   className="inline-flex items-center gap-2 bg-[#00958C] hover:bg-[#007a73] text-white font-bold text-xs px-5 py-2.5 rounded-xl cursor-pointer"
                 >
                   <Play className="w-3.5 h-3.5" />
-                  <span>Run MCP Tool</span>
+                  <span>{ui.mcp.runBtn}</span>
                 </button>
                 {mcpOutput && (
                   <pre className="text-[11px] font-mono bg-slate-900 text-emerald-300 rounded-xl p-3 max-h-60 overflow-auto">
@@ -1199,131 +1539,146 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
           {/* ================= USER GUIDE (สอนการใช้งาน) ================= */}
           {view === 'guide' && (
             <div className="max-w-5xl space-y-6">
-              {/* Top Welcome Banner */}
-              <div className="rounded-3xl bg-gradient-to-r from-[#133B63] via-[#1C538A] to-[#00958C] text-white p-6 sm:p-8 shadow-md">
-                <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider bg-white/15 px-3.5 py-1 rounded-full mb-3">
-                  <HelpCircle className="w-4 h-4 text-[#FAA819]" />
-                  <span>คู่มือการใช้งานระบบหลังบ้าน (Admin User Guide)</span>
+              <div className="rounded-3xl bg-gradient-to-r from-[#133B63] via-[#1C538A] to-[#00958C] text-white p-6 sm:p-8 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider bg-white/15 px-3.5 py-1 rounded-full mb-3">
+                    <HelpCircle className="w-4 h-4 text-[#FAA819]" />
+                    <span>{ui.guide.badge}</span>
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-bold mb-2">{ui.guide.title}</h2>
+                  <p className="text-sm text-sky-100/90 max-w-2xl leading-relaxed">
+                    {ui.guide.subtitle}
+                  </p>
                 </div>
-                <h2 className="text-xl sm:text-2xl font-bold mb-2">
-                  ยินดีต้อนรับสู่ระบบจัดการเว็บไซต์ KF Bangkok
-                </h2>
-                <p className="text-sm text-sky-100/90 max-w-3xl leading-relaxed">
-                  คุณสามารถแก้ไขข้อความทั้ง 4 ภาษา (EN / 中文 / TH / NO), เปิด-ปิดเอฟเฟกต์,
-                  ดูแลคิวนัดเยี่ยมชมโรงเรียน และจัดการสมาชิกได้ด้วยตัวเองโดยไม่ต้องเขียนโค้ดเลยครับ
-                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setView('overview');
+                    setWalkthroughStep(0);
+                  }}
+                  className="shrink-0 inline-flex items-center gap-2 bg-[#FAA819] hover:bg-[#e5960b] text-white font-bold text-sm px-5 py-3 rounded-2xl shadow-lg cursor-pointer"
+                >
+                  <Play className="w-4 h-4" />
+                  <span>{uiLang === 'th' ? 'เริ่มทัวร์สอนใช้งาน (7 ขั้น)' : 'Start Interactive Walkthrough'}</span>
+                </button>
               </div>
 
-              {/* 4-Step Quick Workflow */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-2xs space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-[#2397C8] bg-[#E5F5FA] px-3 py-1 rounded-full">
-                      บทที่ 1 • แก้ไขเนื้อหาเว็บ
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setView('content')}
-                      className="text-xs font-bold text-[#00958C] hover:underline cursor-pointer"
+                {ui.guide.chapters.map((ch, idx) => {
+                  const targets: DashboardView[] = ['content', 'settings', 'inquiries', 'mcp'];
+                  return (
+                    <div
+                      key={idx}
+                      className="bg-white rounded-2xl p-6 border border-slate-200 shadow-2xs space-y-3"
                     >
-                      เปิดหน้าแก้ไขเนื้อหา →
-                    </button>
-                  </div>
-                  <h3 className="text-base font-bold text-[#1C538A]">
-                    วิธีแก้ข้อความหน้าเว็บทั้ง 4 ภาษา
-                  </h3>
-                  <ol className="space-y-2 text-xs sm:text-sm text-slate-600 list-decimal pl-5">
-                    <li>ไปที่เมนูซ้าย <strong>“แก้ไขเนื้อหาเว็บ (CMS)”</strong></li>
-                    <li>เลือกภาษาที่ต้องการแก้ (<strong>EN / 中文 / TH / NO</strong>)</li>
-                    <li>เลือกหัวข้อ เช่น <em>หน้าแรก (Hero)</em>, <em>หลักสูตร</em> หรือ <em>ปฏิทินการศึกษา</em></li>
-                    <li>พิมพ์แก้ไขใน <strong>ฟอร์มใช้งานง่าย</strong> แล้วกดปุ่มสีเขียว <strong>“บันทึกการเปลี่ยนแปลง”</strong> หน้าเว็บจริงจะอัปเดตทันที!</li>
-                  </ol>
-                </div>
-
-                <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-2xs space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-[#FAA819] bg-[#FEF4E5] px-3 py-1 rounded-full">
-                      บทที่ 2 • ตั้งค่า &amp; เอฟเฟกต์
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setView('settings')}
-                      className="text-xs font-bold text-[#00958C] hover:underline cursor-pointer"
-                    >
-                      ไปหน้าตั้งค่า →
-                    </button>
-                  </div>
-                  <h3 className="text-base font-bold text-[#1C538A]">
-                    วิธีเปิด/ปิด Snow, เด็ก 3D และแถบประกาศ
-                  </h3>
-                  <ol className="space-y-2 text-xs sm:text-sm text-slate-600 list-decimal pl-5">
-                    <li>ไปที่เมนู <strong>“ตั้งค่า &amp; Effects”</strong></li>
-                    <li>ติ๊กเปิดหรือปิด <strong>❄️ Snow Effect</strong>, <strong>🧊 3D Kids Scene</strong> หรือ <strong>📢 แถบประกาศบนสุด</strong></li>
-                    <li>แก้ไขข้อความแถบประกาศทั้ง 4 ภาษา (เช่น แจ้งวันเปิดเทอม หรือ Open House)</li>
-                    <li>กด <strong>“บันทึกการตั้งค่าเว็บไซต์”</strong></li>
-                  </ol>
-                </div>
-
-                <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-2xs space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-[#D91C5C] bg-[#D91C5C]/10 px-3 py-1 rounded-full">
-                      บทที่ 3 • คิวนัดเยี่ยมชม
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setView('inquiries')}
-                      className="text-xs font-bold text-[#00958C] hover:underline cursor-pointer"
-                    >
-                      ดูคิวนัดเยี่ยมชม →
-                    </button>
-                  </div>
-                  <h3 className="text-base font-bold text-[#1C538A]">
-                    การติดตามผู้ปกครองที่นัดเยี่ยมชมโรงเรียน
-                  </h3>
-                  <ul className="space-y-2 text-xs sm:text-sm text-slate-600">
-                    <li>• <strong className="text-sky-700">new</strong> — ผู้ปกครองเพิ่งส่งฟอร์มเข้ามาใหม่</li>
-                    <li>• <strong className="text-amber-600">contacted</strong> — ทีมงานติดต่อกลับทางโทร/LINE แล้ว</li>
-                    <li>• <strong className="text-purple-700">scheduled</strong> — นัดวันและเวลาเยี่ยมชมแคมปัสเรียบร้อย</li>
-                    <li>• <strong className="text-emerald-700">enrolled</strong> — สมัครเข้าเรียนเรียบร้อยแล้ว (บันทึกโน้ตช่วยจำไว้ด้านข้างได้)</li>
-                  </ul>
-                </div>
-
-                <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-2xs space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-[#00958C] bg-[#E5F3F2] px-3 py-1 rounded-full">
-                      บทที่ 4 • สมาชิก &amp; AI MCP
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setView('mcp')}
-                      className="text-xs font-bold text-[#00958C] hover:underline cursor-pointer"
-                    >
-                      ไปหน้า MCP Server →
-                    </button>
-                  </div>
-                  <h3 className="text-base font-bold text-[#1C538A]">
-                    จัดการสมาชิก และสั่งงานด้วย AI (MCP)
-                  </h3>
-                  <ul className="space-y-2 text-xs sm:text-sm text-slate-600">
-                    <li>• <strong>สมาชิก:</strong> เพิ่มบัญชีครู/ผู้ปกครอง ค้นหา หรือเปลี่ยนสิทธิ์ (<code>parent</code> / <code>teacher</code> / <code>admin</code>)</li>
-                    <li>• <strong>สั่งงานด้วย AI:</strong> นำลิงก์ <code>/mcp</code> ไปเชื่อมต่อ Antigravity หรือ Claude Desktop แล้วสั่งงานเป็นภาษาพูดได้เลย เช่น <em>“ช่วยเปลี่ยนแถบประกาศเป็นแจ้งปิดปรับปรุง”</em> หรือ <em>“สรุปรายชื่อผู้ปกครองที่นัดเยี่ยมชมวันนี้”</em></li>
-                  </ul>
-                </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-[#2397C8] bg-[#E5F5FA] px-3 py-1 rounded-full">
+                          {ch.tag}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setView(targets[idx] || 'overview')}
+                          className="text-xs font-bold text-[#00958C] hover:underline cursor-pointer"
+                        >
+                          {ch.cta}
+                        </button>
+                      </div>
+                      <h3 className="text-base font-bold text-[#1C538A]">{ch.title}</h3>
+                      <ul className="space-y-2 text-xs sm:text-sm text-slate-600">
+                        {ch.items.map((item, i) => (
+                          <li key={i} className="flex items-start gap-2">
+                            <span className="text-[#00958C] font-bold">•</span>
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
               </div>
 
-              {/* Security Tip Box */}
               <div className="rounded-2xl bg-[#FEF4E5] border border-amber-200 p-5 flex items-start gap-3.5">
                 <ShieldCheck className="w-6 h-6 text-[#FAA819] shrink-0 mt-0.5" />
                 <div className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                  <strong className="text-[#1C538A]">คำแนะนำด้านความปลอดภัย:</strong>{' '}
-                  หากนำระบบขึ้น Server จริง อย่าลืมสร้างบัญชี Admin ใหม่ในเมนู <strong>“จัดการสมาชิก”</strong>,
-                  ลบบัญชีทดสอบเดิม (<code>admin@kfbangkok.com</code>), และกำหนดรหัสลับ <code>KF_JWT_SECRET</code> ในการตั้งค่า Server ด้วยนะครับ
+                  <strong className="text-[#1C538A]">{ui.guide.securityTitle}</strong>{' '}
+                  {ui.guide.securityBody}
                 </div>
               </div>
             </div>
           )}
         </div>
       </div>
+
+      {/* INTERACTIVE STEP-BY-STEP WALKTHROUGH WIZARD */}
+      {walkthroughStep !== null && WALKTHROUGH_STEPS[walkthroughStep] && (
+        <div className="fixed bottom-5 right-5 z-50 max-w-md w-[calc(100%-2.5rem)] bg-white rounded-3xl shadow-2xl border-2 border-[#FAA819] p-5">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#FAA819] bg-[#FEF4E5] px-3 py-1 rounded-full">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Interactive Walkthrough</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setWalkthroughStep(null)}
+              className="p-1 rounded-full hover:bg-slate-100 text-slate-500 cursor-pointer"
+              aria-label="Close walkthrough"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <h3 className="text-base font-bold text-[#1C538A] mb-1.5">
+            {WALKTHROUGH_STEPS[walkthroughStep].title[uiLang]}
+          </h3>
+          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
+            {WALKTHROUGH_STEPS[walkthroughStep].desc[uiLang]}
+          </p>
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              disabled={walkthroughStep === 0}
+              onClick={() => {
+                const prev = Math.max(0, walkthroughStep - 1);
+                setWalkthroughStep(prev);
+                setView(WALKTHROUGH_STEPS[prev].view);
+              }}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+            >
+              ← Back
+            </button>
+            <div className="flex gap-1">
+              {WALKTHROUGH_STEPS.map((_, idx) => (
+                <span
+                  key={idx}
+                  className={`w-2 h-2 rounded-full ${
+                    idx === walkthroughStep ? 'bg-[#FAA819]' : 'bg-slate-200'
+                  }`}
+                />
+              ))}
+            </div>
+            {walkthroughStep < WALKTHROUGH_STEPS.length - 1 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const next = walkthroughStep + 1;
+                  setWalkthroughStep(next);
+                  setView(WALKTHROUGH_STEPS[next].view);
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#1C538A] hover:bg-[#143d66] text-white cursor-pointer"
+              >
+                Next →
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setWalkthroughStep(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#00958C] hover:bg-[#007a73] text-white cursor-pointer"
+              >
+                Finish ✓
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

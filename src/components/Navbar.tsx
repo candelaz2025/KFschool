@@ -17,7 +17,7 @@ const LANGUAGES: { code: Language; label: string; flag: string; full: string }[]
 ];
 
 export const Navbar: React.FC<NavbarProps> = ({ onOpenMember, onOpenAdminCms }) => {
-  const { lang, setLang, t } = useLanguage();
+  const { lang, setLang, t, settings } = useLanguage();
   const { user } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -50,7 +50,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMember, onOpenAdminCms }) 
         {/* Brand Logo */}
         <a href="#top" className="flex items-center gap-2.5 shrink-0 group">
           <img
-            src="/images/logo-blue.png"
+            src={settings.media.logoBlue}
             alt="KF Bangkok"
             className="h-9 sm:h-10 w-auto transition-transform duration-200 group-hover:scale-[1.03]"
           />
