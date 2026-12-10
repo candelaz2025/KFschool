@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BarChart3,
+  BookOpen,
   CheckCircle2,
   ClipboardList,
   Code2,
@@ -10,6 +11,7 @@ import {
   ExternalLink,
   FileEdit,
   Globe,
+  HelpCircle,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -19,6 +21,7 @@ import {
   Save,
   Search,
   Settings,
+  ShieldCheck,
   Sparkles,
   Trash2,
   Users,
@@ -34,7 +37,7 @@ interface AdminDashboardProps {
   onClose: () => void;
 }
 
-type DashboardView = 'overview' | 'content' | 'settings' | 'members' | 'inquiries' | 'mcp';
+type DashboardView = 'overview' | 'content' | 'settings' | 'members' | 'inquiries' | 'mcp' | 'guide';
 
 interface InquiryRow {
   id: number;
@@ -360,6 +363,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
     { id: 'members', label: 'จัดการสมาชิก', icon: Users, badge: members.length },
     { id: 'inquiries', label: 'คิวนัดเยี่ยมชม', icon: ClipboardList, badge: inquiryStats.new || undefined },
     { id: 'mcp', label: 'เชื่อมต่อ MCP', icon: Cpu },
+    { id: 'guide', label: 'สอนการใช้งาน', icon: BookOpen },
   ];
 
   const currentViewTitle = navItems.find((n) => n.id === view)?.label || 'Dashboard';
@@ -1188,6 +1192,133 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                     {mcpOutput}
                   </pre>
                 )}
+              </div>
+            </div>
+          )}
+
+          {/* ================= USER GUIDE (สอนการใช้งาน) ================= */}
+          {view === 'guide' && (
+            <div className="max-w-5xl space-y-6">
+              {/* Top Welcome Banner */}
+              <div className="rounded-3xl bg-gradient-to-r from-[#133B63] via-[#1C538A] to-[#00958C] text-white p-6 sm:p-8 shadow-md">
+                <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider bg-white/15 px-3.5 py-1 rounded-full mb-3">
+                  <HelpCircle className="w-4 h-4 text-[#FAA819]" />
+                  <span>คู่มือการใช้งานระบบหลังบ้าน (Admin User Guide)</span>
+                </div>
+                <h2 className="text-xl sm:text-2xl font-bold mb-2">
+                  ยินดีต้อนรับสู่ระบบจัดการเว็บไซต์ KF Bangkok
+                </h2>
+                <p className="text-sm text-sky-100/90 max-w-3xl leading-relaxed">
+                  คุณสามารถแก้ไขข้อความทั้ง 4 ภาษา (EN / 中文 / TH / NO), เปิด-ปิดเอฟเฟกต์,
+                  ดูแลคิวนัดเยี่ยมชมโรงเรียน และจัดการสมาชิกได้ด้วยตัวเองโดยไม่ต้องเขียนโค้ดเลยครับ
+                </p>
+              </div>
+
+              {/* 4-Step Quick Workflow */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-2xs space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-[#2397C8] bg-[#E5F5FA] px-3 py-1 rounded-full">
+                      บทที่ 1 • แก้ไขเนื้อหาเว็บ
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setView('content')}
+                      className="text-xs font-bold text-[#00958C] hover:underline cursor-pointer"
+                    >
+                      เปิดหน้าแก้ไขเนื้อหา →
+                    </button>
+                  </div>
+                  <h3 className="text-base font-bold text-[#1C538A]">
+                    วิธีแก้ข้อความหน้าเว็บทั้ง 4 ภาษา
+                  </h3>
+                  <ol className="space-y-2 text-xs sm:text-sm text-slate-600 list-decimal pl-5">
+                    <li>ไปที่เมนูซ้าย <strong>“แก้ไขเนื้อหาเว็บ (CMS)”</strong></li>
+                    <li>เลือกภาษาที่ต้องการแก้ (<strong>EN / 中文 / TH / NO</strong>)</li>
+                    <li>เลือกหัวข้อ เช่น <em>หน้าแรก (Hero)</em>, <em>หลักสูตร</em> หรือ <em>ปฏิทินการศึกษา</em></li>
+                    <li>พิมพ์แก้ไขใน <strong>ฟอร์มใช้งานง่าย</strong> แล้วกดปุ่มสีเขียว <strong>“บันทึกการเปลี่ยนแปลง”</strong> หน้าเว็บจริงจะอัปเดตทันที!</li>
+                  </ol>
+                </div>
+
+                <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-2xs space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-[#FAA819] bg-[#FEF4E5] px-3 py-1 rounded-full">
+                      บทที่ 2 • ตั้งค่า &amp; เอฟเฟกต์
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setView('settings')}
+                      className="text-xs font-bold text-[#00958C] hover:underline cursor-pointer"
+                    >
+                      ไปหน้าตั้งค่า →
+                    </button>
+                  </div>
+                  <h3 className="text-base font-bold text-[#1C538A]">
+                    วิธีเปิด/ปิด Snow, เด็ก 3D และแถบประกาศ
+                  </h3>
+                  <ol className="space-y-2 text-xs sm:text-sm text-slate-600 list-decimal pl-5">
+                    <li>ไปที่เมนู <strong>“ตั้งค่า &amp; Effects”</strong></li>
+                    <li>ติ๊กเปิดหรือปิด <strong>❄️ Snow Effect</strong>, <strong>🧊 3D Kids Scene</strong> หรือ <strong>📢 แถบประกาศบนสุด</strong></li>
+                    <li>แก้ไขข้อความแถบประกาศทั้ง 4 ภาษา (เช่น แจ้งวันเปิดเทอม หรือ Open House)</li>
+                    <li>กด <strong>“บันทึกการตั้งค่าเว็บไซต์”</strong></li>
+                  </ol>
+                </div>
+
+                <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-2xs space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-[#D91C5C] bg-[#D91C5C]/10 px-3 py-1 rounded-full">
+                      บทที่ 3 • คิวนัดเยี่ยมชม
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setView('inquiries')}
+                      className="text-xs font-bold text-[#00958C] hover:underline cursor-pointer"
+                    >
+                      ดูคิวนัดเยี่ยมชม →
+                    </button>
+                  </div>
+                  <h3 className="text-base font-bold text-[#1C538A]">
+                    การติดตามผู้ปกครองที่นัดเยี่ยมชมโรงเรียน
+                  </h3>
+                  <ul className="space-y-2 text-xs sm:text-sm text-slate-600">
+                    <li>• <strong className="text-sky-700">new</strong> — ผู้ปกครองเพิ่งส่งฟอร์มเข้ามาใหม่</li>
+                    <li>• <strong className="text-amber-600">contacted</strong> — ทีมงานติดต่อกลับทางโทร/LINE แล้ว</li>
+                    <li>• <strong className="text-purple-700">scheduled</strong> — นัดวันและเวลาเยี่ยมชมแคมปัสเรียบร้อย</li>
+                    <li>• <strong className="text-emerald-700">enrolled</strong> — สมัครเข้าเรียนเรียบร้อยแล้ว (บันทึกโน้ตช่วยจำไว้ด้านข้างได้)</li>
+                  </ul>
+                </div>
+
+                <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-2xs space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-[#00958C] bg-[#E5F3F2] px-3 py-1 rounded-full">
+                      บทที่ 4 • สมาชิก &amp; AI MCP
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setView('mcp')}
+                      className="text-xs font-bold text-[#00958C] hover:underline cursor-pointer"
+                    >
+                      ไปหน้า MCP Server →
+                    </button>
+                  </div>
+                  <h3 className="text-base font-bold text-[#1C538A]">
+                    จัดการสมาชิก และสั่งงานด้วย AI (MCP)
+                  </h3>
+                  <ul className="space-y-2 text-xs sm:text-sm text-slate-600">
+                    <li>• <strong>สมาชิก:</strong> เพิ่มบัญชีครู/ผู้ปกครอง ค้นหา หรือเปลี่ยนสิทธิ์ (<code>parent</code> / <code>teacher</code> / <code>admin</code>)</li>
+                    <li>• <strong>สั่งงานด้วย AI:</strong> นำลิงก์ <code>/mcp</code> ไปเชื่อมต่อ Antigravity หรือ Claude Desktop แล้วสั่งงานเป็นภาษาพูดได้เลย เช่น <em>“ช่วยเปลี่ยนแถบประกาศเป็นแจ้งปิดปรับปรุง”</em> หรือ <em>“สรุปรายชื่อผู้ปกครองที่นัดเยี่ยมชมวันนี้”</em></li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Security Tip Box */}
+              <div className="rounded-2xl bg-[#FEF4E5] border border-amber-200 p-5 flex items-start gap-3.5">
+                <ShieldCheck className="w-6 h-6 text-[#FAA819] shrink-0 mt-0.5" />
+                <div className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  <strong className="text-[#1C538A]">คำแนะนำด้านความปลอดภัย:</strong>{' '}
+                  หากนำระบบขึ้น Server จริง อย่าลืมสร้างบัญชี Admin ใหม่ในเมนู <strong>“จัดการสมาชิก”</strong>,
+                  ลบบัญชีทดสอบเดิม (<code>admin@kfbangkok.com</code>), และกำหนดรหัสลับ <code>KF_JWT_SECRET</code> ในการตั้งค่า Server ด้วยนะครับ
+                </div>
               </div>
             </div>
           )}
