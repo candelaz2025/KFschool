@@ -10,10 +10,10 @@ interface NavbarProps {
 }
 
 const LANGUAGES: { code: Language; label: string; flag: string; full: string }[] = [
+  { code: 'en', label: 'EN', flag: '🇬🇧', full: 'English (Primary)' },
+  { code: 'zh', label: '中文', flag: '🇨🇳', full: '中文 (Chinese)' },
   { code: 'th', label: 'TH', flag: '🇹🇭', full: 'ไทย' },
-  { code: 'en', label: 'EN', flag: '🇬🇧', full: 'English' },
   { code: 'no', label: 'NO', flag: '🇳🇴', full: 'Norsk' },
-  { code: 'zh', label: 'ZH', flag: '🇨🇳', full: '中文' },
 ];
 
 export const Navbar: React.FC<NavbarProps> = ({ onOpenMember, onOpenAdminCms }) => {

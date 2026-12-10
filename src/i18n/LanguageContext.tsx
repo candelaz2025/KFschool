@@ -48,13 +48,13 @@ const STORAGE_KEY = 'kf-bangkok-lang';
 function getInitialLanguage(): Language {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'th' || saved === 'en' || saved === 'no' || saved === 'zh') {
+    if (saved === 'en' || saved === 'zh' || saved === 'th' || saved === 'no') {
       return saved;
     }
   } catch {
     // ignore storage errors
   }
-  return 'th';
+  return 'en';
 }
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

@@ -562,17 +562,17 @@ export const translations: Record<Language, TranslationContent> = {
       enrolmentOpen: 'Enrolment Now Open!',
     },
     hero: {
-      badge: 'International Learning Programme from Norway • Ages 3–9',
+      badge: 'English-Medium International Programme from Norway • Ages 3–9',
       norwegianGreeting: 'Hei! Velkommen til KF Familien!',
       headline: 'Way to a Happier Childhood from Norway to Bangkok',
       subheading:
-        'Hello from KF School in Norway! We hope you and your lovely little ones are having a wonderful time learning and growing.',
+        'Hello from KF School in Norway! Taught primarily in English for international & local families (welcoming English, Chinese, Thai & Nordic communities).',
       primaryCta: 'Book a Campus Visit',
       secondaryCta: 'Explore the Curriculum',
       highlights: [
+        { value: 'English', label: 'Primary Language of Instruction' },
         { value: 'Ages 3–9', label: 'Kindergarten 1–3 & Grades 1–3' },
-        { value: 'ICDP', label: 'Certified Child Development Teachers' },
-        { value: '1st Campus', label: 'First KF Campus Outside Norway' },
+        { value: 'ICDP', label: 'WHO-Integrated Child Development' },
       ],
     },
     intro: {
@@ -1226,17 +1226,17 @@ export const translations: Record<Language, TranslationContent> = {
       enrolmentOpen: '现已开放报名！',
     },
     hero: {
-      badge: '来自挪威的国际学习课程 • 适合 3–9 岁儿童',
+      badge: '全英文授课 · 来自挪威的曼谷国际学习课程 • 3–9 岁',
       norwegianGreeting: 'Hei! Velkommen til KF Familien!',
       headline: '从挪威到曼谷，开启更快乐的童年成长之路',
       subheading:
-        '来自挪威 KF 学校的问候！愿您和可爱的孩子们在这里度过充满欢笑、探索与成长的美好时光。',
+        '来自挪威 KF 学校的问候！采用全英文国际教学环境，热情欢迎中国、泰国及国际家庭加入我们的温暖校园。',
       primaryCta: '预约校园参观',
       secondaryCta: '探索挪威课程',
       highlights: [
+        { value: '全英文', label: '纯正国际英语教学环境' },
         { value: '3–9 岁', label: '幼儿园 K1–K3 及小学 G1–G3' },
-        { value: 'ICDP', label: '国际儿童发展项目认证教师' },
-        { value: '首个校区', label: '挪威 KF 学校海外首个分校' },
+        { value: 'ICDP', label: '世界卫生组织认可儿童发展项目' },
       ],
     },
     intro: {
