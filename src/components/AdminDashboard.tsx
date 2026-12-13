@@ -4,8 +4,10 @@ import {
   BarChart3,
   BookOpen,
   CheckCircle2,
+  Circle,
   ClipboardList,
   Code2,
+  Compass,
   Copy,
   Cpu,
   ExternalLink,
@@ -97,6 +99,52 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [walkthroughStep, setWalkthroughStep] = useState<number | null>(null);
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+
+  // Admin Onboarding Checklist state (persisted in localStorage)
+  const [adminOnboardingDismissed, setAdminOnboardingDismissed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('kf-admin-onboarding-dismissed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [adminOnboardingSteps, setAdminOnboardingSteps] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('kf-admin-onboarding-steps');
+      const parsed = raw ? JSON.parse(raw) : ['overview'];
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : ['overview'];
+    } catch {
+      return ['overview'];
+    }
+  });
+
+  const markAdminOnboardingDone = useCallback((stepId: string) => {
+    setAdminOnboardingSteps((prev) => {
+      if (prev.includes(stepId)) return prev;
+      const next = [...prev, stepId];
+      try {
+        localStorage.setItem('kf-admin-onboarding-steps', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const toggleAdminOnboardingDismissed = (dismiss: boolean) => {
+    setAdminOnboardingDismissed(dismiss);
+    try {
+      localStorage.setItem('kf-admin-onboarding-dismissed', String(dismiss));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  useEffect(() => {
+    if (view === 'content') markAdminOnboardingDone('content');
+    if (view === 'media') markAdminOnboardingDone('media');
+    if (view === 'mcp') markAdminOnboardingDone('mcp');
+  }, [view, markAdminOnboardingDone]);
 
   const ui = adminUiCopy[uiLang] || adminUiCopy.en;
 
@@ -758,6 +806,216 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
           {/* ================= OVERVIEW DASHBOARD ================= */}
           {view === 'overview' && (
             <>
+              {/* Admin Onboarding Welcome & Interactive Progress Checklist */}
+              {(() => {
+                const pickUi = (th: string, en: string, no: string, zh: string) =>
+                  uiLang === 'th' ? th : uiLang === 'zh' ? zh : uiLang === 'no' ? no : en;
+                const adminTasks = [
+                  {
+                    id: 'overview',
+                    done: adminOnboardingSteps.includes('overview'),
+                    label: pickUi(
+                      'เข้าสู่ระบบ Admin CMS และดูภาพรวม',
+                      'Sign in & review Overview KPIs',
+                      'Logg inn og se oversikten',
+                      '登录并查看控制台概览'
+                    ),
+                    actionLabel: '',
+                    onAction: undefined as (() => void) | undefined,
+                  },
+                  {
+                    id: 'content',
+                    done: adminOnboardingSteps.includes('content'),
+                    label: pickUi(
+                      'ทดลองแก้ไขเนื้อหา 4 ภาษา (Visual CMS)',
+                      'Explore 4-Language Visual Content Editor',
+                      'Utforsk 4-språks innholdsredigering',
+                      '体验 4 语言可视化内容编辑'
+                    ),
+                    actionLabel: pickUi('เปิดหน้าแก้ไข →', 'Open Editor →', 'Åpne →', '前往编辑 →'),
+                    onAction: () => setView('content'),
+                  },
+                  {
+                    id: 'media',
+                    done: adminOnboardingSteps.includes('media'),
+                    label: pickUi(
+                      'ปรับแต่งรูปภาพและไอคอน (Media Studio)',
+                      'Customize Images & Icons (Media Studio)',
+                      'Tilpass bilder og ikoner',
+                      '自定义网站图片与图标'
+                    ),
+                    actionLabel: pickUi('เปิด Media →', 'Open Media →', 'Åpne Media →', '打开媒体库 →'),
+                    onAction: () => setView('media'),
+                  },
+                  {
+                    id: 'walkthrough',
+                    done: adminOnboardingSteps.includes('walkthrough'),
+                    label: pickUi(
+                      'ชมทัวร์สอนใช้งานแบบ Interactive (7 ขั้น)',
+                      'Complete the 7-Step Interactive Walkthrough',
+                      'Fullfør 7-stegs interaktiv guide',
+                      '完成 7 步互动导览教程'
+                    ),
+                    actionLabel: pickUi('เริ่มทัวร์ 7 ขั้น', 'Start Tour', 'Start guide', '开始导览'),
+                    onAction: () => {
+                      setView('overview');
+                      setWalkthroughStep(0);
+                    },
+                  },
+                ];
+                const doneCount = adminTasks.filter((t) => t.done).length;
+                const pct = Math.round((doneCount / adminTasks.length) * 100);
+
+                if (adminOnboardingDismissed) {
+                  return (
+                    <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-sky-200 rounded-2xl px-4 py-3 shadow-2xs">
+                      <span className="inline-flex items-center gap-2 text-xs font-bold text-[#1C538A]">
+                        <Compass className="w-4 h-4 text-[#2397C8]" />
+                        <span>
+                          {pickUi(
+                            'เช็กลิสต์เริ่มต้นสำหรับผู้ดูแลระบบ (Admin Onboarding)',
+                            'Admin Onboarding Checklist',
+                            'Admin kom i gang-sjekkliste',
+                            '管理员入门清单'
+                          )}{' '}
+                          — {doneCount}/{adminTasks.length} ({pct}%)
+                        </span>
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setView('overview');
+                            setWalkthroughStep(0);
+                          }}
+                          className="inline-flex items-center gap-1 bg-[#FAA819] hover:bg-[#e5960b] text-white text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer"
+                        >
+                          <Play className="w-3 h-3" />
+                          <span>{pickUi('เริ่มทัวร์ 7 ขั้น', 'Start Walkthrough', 'Start guide', '开始 7 步导览')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleAdminOnboardingDismissed(false)}
+                          className="text-xs font-bold text-[#2397C8] hover:underline cursor-pointer"
+                        >
+                          {pickUi('แสดงเช็กลิสต์', 'Show Checklist', 'Vis sjekkliste', '展开清单')}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="bg-gradient-to-br from-[#133B63] via-[#1C538A] to-[#2397C8] text-white rounded-3xl p-5 sm:p-6 shadow-md space-y-4">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                      <div>
+                        <div className="inline-flex items-center gap-1.5 bg-white/15 border border-white/20 text-[#FAA819] text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full mb-2">
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span>
+                            {pickUi(
+                              'ยินดีต้อนรับสู่ Admin CMS Onboarding',
+                              'Admin CMS Onboarding',
+                              'Admin CMS Kom i gang',
+                              '管理员 CMS 新手引导'
+                            )}
+                          </span>
+                        </div>
+                        <h2 className="text-lg sm:text-xl font-bold">
+                          {pickUi(
+                            `สวัสดีคุณ ${user.full_name} — เริ่มจัดการเว็บไซต์ KF Bangkok ได้เลย!`,
+                            `Welcome, ${user.full_name} — Get Started with KF Bangkok CMS`,
+                            `Velkommen, ${user.full_name} — Kom i gang med KF Bangkok CMS`,
+                            `欢迎，${user.full_name} — 快速上手 KF Bangkok 管理后台`
+                          )}
+                        </h2>
+                        <p className="text-xs sm:text-sm text-sky-100 mt-1">
+                          {doneCount === adminTasks.length
+                            ? pickUi(
+                                'ยอดเยี่ยม! คุณผ่านขั้นตอนเริ่มต้นสำหรับผู้ดูแลระบบครบทั้งหมดแล้ว 🎉',
+                                'All onboarding milestones complete! You are ready to manage every part of KF Bangkok 🎉',
+                                'Alle oppstartssteg er fullført! Du er klar til å administrere nettstedet 🎉',
+                                '太棒了！您已完成所有管理员入门步骤 🎉'
+                              )
+                            : pickUi(
+                                `ความคืบหน้า: ทำไปแล้ว ${doneCount} จาก ${adminTasks.length} ขั้นตอน (${pct}%) — หรือกดเริ่มทัวร์ 7 ขั้นเพื่อดูทุกฟีเจอร์แบบทีละขั้น`,
+                                `Progress: ${doneCount} of ${adminTasks.length} steps completed (${pct}%) — or launch the 7-Step Interactive Walkthrough.`,
+                                `Fremdrift: ${doneCount} av ${adminTasks.length} steg fullført (${pct}%) — eller start 7-stegs guiden.`,
+                                `当前进度：已完成 ${doneCount} / ${adminTasks.length} 步 (${pct}%) — 或点击启动 7 步互动导览。`
+                              )}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setView('overview');
+                            setWalkthroughStep(0);
+                          }}
+                          className="inline-flex items-center gap-2 bg-[#FAA819] hover:bg-[#e5960b] text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl shadow-md cursor-pointer"
+                        >
+                          <Play className="w-4 h-4" />
+                          <span>
+                            {pickUi(
+                              'เริ่มทัวร์สอนใช้งาน (7 ขั้น)',
+                              'Start 7-Step Walkthrough',
+                              'Start 7-stegs guide',
+                              '启动 7 步互动导览'
+                            )}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleAdminOnboardingDismissed(true)}
+                          className="text-xs font-semibold text-sky-100/80 hover:text-white px-2.5 py-2 rounded-xl hover:bg-white/10 cursor-pointer"
+                        >
+                          {pickUi('ซ่อน', 'Dismiss', 'Skjul', '收起')}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Progress Bar */}
+                    <div className="h-2 w-full rounded-full bg-white/20 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#FAA819] transition-all duration-300"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+
+                    {/* 4 Interactive Onboarding Milestones */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                      {adminTasks.map((task) => (
+                        <div
+                          key={task.id}
+                          className={`rounded-2xl p-3.5 border flex flex-col justify-between gap-2.5 transition-all ${
+                            task.done
+                              ? 'bg-white/15 border-emerald-300/50 text-white'
+                              : 'bg-white/10 border-white/15 text-sky-50'
+                          }`}
+                        >
+                          <div className="flex items-start gap-2 text-xs font-semibold">
+                            {task.done ? (
+                              <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
+                            ) : (
+                              <Circle className="w-4 h-4 text-sky-200/70 shrink-0 mt-0.5" />
+                            )}
+                            <span className={task.done ? 'line-through opacity-85' : ''}>{task.label}</span>
+                          </div>
+                          {!task.done && task.onAction && task.actionLabel && (
+                            <button
+                              type="button"
+                              onClick={task.onAction}
+                              className="self-start text-[11px] font-bold bg-white text-[#1C538A] hover:bg-[#FEF4E5] px-2.5 py-1 rounded-lg cursor-pointer"
+                            >
+                              {task.actionLabel}
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
+
               {/* 4 KPI Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs">
@@ -1670,7 +1928,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
             ) : (
               <button
                 type="button"
-                onClick={() => setWalkthroughStep(null)}
+                onClick={() => {
+                  markAdminOnboardingDone('walkthrough');
+                  setWalkthroughStep(null);
+                }}
                 className="px-4 py-2 rounded-xl text-xs font-bold bg-[#00958C] hover:bg-[#007a73] text-white cursor-pointer"
               >
                 Finish ✓
