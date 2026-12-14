@@ -42,6 +42,7 @@ import { CmsVisualEditor } from './CmsVisualEditor';
 import { AdminChannelsPanel, AdminSeoPanel } from './AdminSeoAndChannelsPanel';
 import { AdminInboxPanel, InboxMailItem } from './AdminInboxPanel';
 import { AdminLineOaPanel } from './AdminLineOaPanel';
+import { AdminUserGuideAndFaq } from './AdminUserGuideAndFaq';
 
 interface AdminDashboardProps {
   open: boolean;
@@ -2041,75 +2042,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
             />
           )}
 
-          {/* ================= USER GUIDE (สอนการใช้งาน) ================= */}
+          {/* ================= USER GUIDE & FAQ (สอนการใช้งาน + คำถามที่พบบ่อย) ================= */}
           {view === 'guide' && (
-            <div className="max-w-5xl space-y-6">
-              <div className="rounded-3xl bg-gradient-to-r from-[#133B63] via-[#1C538A] to-[#00958C] text-white p-6 sm:p-8 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider bg-white/15 px-3.5 py-1 rounded-full mb-3">
-                    <HelpCircle className="w-4 h-4 text-[#FAA819]" />
-                    <span>{ui.guide.badge}</span>
-                  </div>
-                  <h2 className="text-xl sm:text-2xl font-bold mb-2">{ui.guide.title}</h2>
-                  <p className="text-sm text-sky-100/90 max-w-2xl leading-relaxed">
-                    {ui.guide.subtitle}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setView('overview');
-                    setWalkthroughStep(0);
-                  }}
-                  className="shrink-0 inline-flex items-center gap-2 bg-[#FAA819] hover:bg-[#e5960b] text-white font-bold text-sm px-5 py-3 rounded-2xl shadow-lg cursor-pointer"
-                >
-                  <Play className="w-4 h-4" />
-                  <span>{uiLang === 'th' ? 'เริ่มทัวร์สอนใช้งาน (10 ขั้น)' : 'Start 10-Step Walkthrough'}</span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {ui.guide.chapters.map((ch, idx) => {
-                  const targets: DashboardView[] = ['content', 'settings', 'inquiries', 'mcp'];
-                  return (
-                    <div
-                      key={idx}
-                      className="bg-white rounded-2xl p-6 border border-slate-200 shadow-2xs space-y-3"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-extrabold uppercase tracking-wider text-[#2397C8] bg-[#E5F5FA] px-3 py-1 rounded-full">
-                          {ch.tag}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setView(targets[idx] || 'overview')}
-                          className="text-xs font-bold text-[#00958C] hover:underline cursor-pointer"
-                        >
-                          {ch.cta}
-                        </button>
-                      </div>
-                      <h3 className="text-base font-bold text-[#1C538A]">{ch.title}</h3>
-                      <ul className="space-y-2 text-xs sm:text-sm text-slate-600">
-                        {ch.items.map((item, i) => (
-                          <li key={i} className="flex items-start gap-2">
-                            <span className="text-[#00958C] font-bold">•</span>
-                            <span>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="rounded-2xl bg-[#FEF4E5] border border-amber-200 p-5 flex items-start gap-3.5">
-                <ShieldCheck className="w-6 h-6 text-[#FAA819] shrink-0 mt-0.5" />
-                <div className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                  <strong className="text-[#1C538A]">{ui.guide.securityTitle}</strong>{' '}
-                  {ui.guide.securityBody}
-                </div>
-              </div>
-            </div>
+            <AdminUserGuideAndFaq
+              uiLang={uiLang}
+              onNavigate={(target) => setView(target)}
+              onStartWalkthrough={() => {
+                setView('overview');
+                setWalkthroughStep(0);
+              }}
+              onOpenOnboarding={() => {
+                toggleAdminOnboardingDismissed(false);
+                setView('overview');
+              }}
+            />
           )}
         </div>
       </div>

@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   Circle,
   ClipboardList,
   Compass,
+  HelpCircle,
   LogIn,
   LogOut,
   Play,
@@ -78,6 +80,7 @@ export const MemberPortalModal: React.FC<MemberPortalModalProps> = ({
       return false;
     }
   });
+  const [openMemberFaq, setOpenMemberFaq] = useState<number | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -870,6 +873,79 @@ export const MemberPortalModal: React.FC<MemberPortalModalProps> = ({
                     ))}
                   </div>
                 )}
+              </div>
+              {/* Member FAQ Accordion */}
+              <div className="border-t border-slate-100 pt-5 space-y-2.5">
+                <h3 className="text-sm font-bold text-[#1C538A] flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4 text-[#FAA819]" />
+                  <span>{pick('คำถามที่พบบ่อยสำหรับสมาชิก (Member FAQ)', 'Member FAQ', 'Ofte stilte spørsmål', '会员常见问题 (FAQ)')}</span>
+                </h3>
+                <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
+                  {[
+                    {
+                      q: pick(
+                        'ส่งฟอร์มนัดเยี่ยมชมโรงเรียนแล้วจะรู้ได้อย่างไรว่าโรงเรียนได้รับข้อมูล?',
+                        'How do I know KF Bangkok received my Campus Tour inquiry?',
+                        'Hvordan vet jeg at forespørselen er mottatt?',
+                        '提交预约后如何确认学校已收到？'
+                      ),
+                      a: pick(
+                        'ทุกคำขอจะถูกส่งตรงเข้า Admissions Inbox Mail พร้อมเลขยืนยัน #ID และแสดงสถานะสด (New → Contacted → Scheduled → Enrolled) ในส่วนประวัติการนัดเยี่ยมชมด้านบนนี้ทันทีครับ',
+                        'Every submission goes straight to our Admissions Inbox Mail with a tracking #ID and appears immediately in your Inquiry History above with live status updates.',
+                        'Forespørselen leveres direkte til innboksen med #ID og vises i historikken din ovenfor.',
+                        '每次提交都会直达招生收件箱并生成 #ID，同时立即显示在上方的预约历史记录中。'
+                      ),
+                    },
+                    {
+                      q: pick(
+                        'หากมีคำถามด่วนสามารถคุยกับ AI หรือเจ้าหน้าที่ทางไหนได้บ้าง?',
+                        'How can I ask quick questions or chat with live staff?',
+                        'Hvordan kan jeg stille raske spørsmål?',
+                        '有紧急问题如何快速咨询？'
+                      ),
+                      a: pick(
+                        'กดที่ไอคอนมาสคอต Wilhelm AI มุมขวาล่างของหน้าเว็บเพื่อถามคำถามได้ 4 ภาษาตลอด 24 ชม. หรือกดปุ่มลัด LINE OA (@KFBangkok) และ Facebook Messenger ในกล่องแชตเพื่อคุยกับเจ้าหน้าที่โดยตรงครับ',
+                        'Click the floating Wilhelm AI Mascot at the bottom-right corner for instant 4-language answers, or tap LINE OA (@KFBangkok) / Facebook Messenger inside the chat to talk with live staff.',
+                        'Klikk på Wilhelm AI nederst til høyre, eller bruk LINE OA og Facebook Messenger direkte fra chatten.',
+                        '随时点击右下角 Wilhelm AI 吉祥物咨询，或点击聊天框底部的 LINE OA / Facebook 按钮直接联系人工老师。'
+                      ),
+                    },
+                    {
+                      q: pick(
+                        'ทำไมควรกรอกเบอร์โทร / LINE และชื่อเล่นน้องในโปรไฟล์สมาชิก?',
+                        'Why should I complete my Parent & Child Profile?',
+                        'Hvorfor bør jeg fylle ut foreldre- og barneprofilen?',
+                        '为什么要完善家长和孩子资料？'
+                      ),
+                      a: pick(
+                        'ข้อมูลโปรไฟล์ของคุณจะช่วยกรอกฟอร์มนัดเยี่ยมชมโรงเรียนให้อัตโนมัติ (Auto-fill) และช่วยให้ทีมรับสมัครเตรียมข้อมูลระดับชั้นที่เหมาะสมกับอายุของน้องได้ล่วงหน้าครับ',
+                        'Your saved profile auto-fills our Campus Visit booking form and helps our admissions team prepare age-appropriate LK20 programme details for your child.',
+                        'Profilen fyller automatisk ut besøksskjemaet og hjelper oss forberede riktig årstrinn.',
+                        '系统会在预约参观时自动为您填写表单，并帮助招生老师提前准备对应年龄段的课程资料。'
+                      ),
+                    },
+                  ].map((item, idx) => (
+                    <div key={idx} className="bg-white">
+                      <button
+                        type="button"
+                        onClick={() => setOpenMemberFaq(openMemberFaq === idx ? null : idx)}
+                        className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left text-xs font-bold text-[#1C538A] hover:bg-slate-50 cursor-pointer"
+                      >
+                        <span>{item.q}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
+                            openMemberFaq === idx ? 'rotate-180 text-[#2397C8]' : ''
+                          }`}
+                        />
+                      </button>
+                      {openMemberFaq === idx && (
+                        <div className="px-4 pb-3 pt-1 text-xs text-slate-600 leading-relaxed bg-[#F8FCFE]">
+                          {item.a}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           )}
