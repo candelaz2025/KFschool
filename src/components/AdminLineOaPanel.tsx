@@ -4,7 +4,10 @@ import {
   CheckCircle2,
   Copy,
   Image as ImageIcon,
+  LayoutGrid,
+  Megaphone,
   MessageCircle,
+  Palette,
   RefreshCw,
   Save,
   Search,
@@ -14,8 +17,18 @@ import {
   Trash2,
   UserCheck,
   X,
+  Zap,
 } from 'lucide-react';
 import { Language } from '../i18n/translations';
+import {
+  FlexTemplateItem,
+  KeywordRuleItem,
+  LineAiBotsTab,
+  LineBroadcastTab,
+  LineFlexStudioTab,
+  LineKeywordsTab,
+  LineRichMenuTab,
+} from './AdminLineOaStudioTabs';
 
 interface LineMessage {
   id: string;
@@ -123,9 +136,10 @@ export const AdminLineOaPanel: React.FC<AdminLineOaPanelProps> = ({
   uiLang,
   showToast,
 }) => {
-  const [subTab, setSubTab] = useState<'chat' | 'manager'>('manager');
+  const [subTab, setSubTab] = useState<'manager' | 'chat' | 'broadcast' | 'keywords' | 'flex' | 'richmenu' | 'aibots'>('manager');
   const [config, setConfig] = useState<LineOaConfig | null>(null);
   const [conversations, setConversations] = useState<LineConversation[]>([]);
+  const [flexTemplates, setFlexTemplates] = useState<FlexTemplateItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [sendError, setSendError] = useState('');
 
@@ -165,9 +179,10 @@ export const AdminLineOaPanel: React.FC<AdminLineOaPanelProps> = ({
     setLoading(true);
     try {
       const headers = { Authorization: `Bearer ${token}` };
-      const [cfgRes, convRes] = await Promise.all([
+      const [cfgRes, convRes, flexRes] = await Promise.all([
         fetch('/api/line-oa/config', { headers }),
         fetch('/api/line-oa/conversations', { headers }),
+        fetch('/api/line-oa/flex-templates', { headers }),
       ]);
       if (cfgRes.ok) {
         const d = await cfgRes.json();
@@ -178,6 +193,10 @@ export const AdminLineOaPanel: React.FC<AdminLineOaPanelProps> = ({
         const list: LineConversation[] = d.conversations || [];
         setConversations(list);
         setSelectedId((prev) => prev || list[0]?.id || null);
+      }
+      if (flexRes.ok) {
+        const d = await flexRes.json();
+        setFlexTemplates(d.templates || []);
       }
     } finally {
       setLoading(false);
@@ -401,39 +420,45 @@ export const AdminLineOaPanel: React.FC<AdminLineOaPanelProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Top Sub-Tab Switcher: Live Chat vs LINE OA Manager */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl p-3 border border-slate-200 shadow-2xs">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setSubTab('chat')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-              subTab === 'chat'
-                ? 'bg-[#06C755] text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-emerald-50'
-            }`}
-          >
-            <MessageCircle className="w-4 h-4" />
-            <span>{pick('แชตสด LINE OA & Messenger', 'LINE OA & Messenger Live Chat', 'LINE OA Live Chat', 'LINE OA 与 Messenger 实时聊天')}</span>
-            <span className="bg-white/25 px-2 py-0.5 rounded-full text-[11px]">
-              {conversations.filter((c) => c.status === 'open').length}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubTab('manager')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-              subTab === 'manager'
-                ? 'bg-[#1C538A] text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-sky-50'
-            }`}
-          >
-            <Settings className="w-4 h-4" />
-            <span>{pick('จัดการ LINE OA (เชื่อมต่อจริง)', 'LINE OA Manager (Real API)', 'LINE OA-innstillinger', 'LINE OA 真实对接管理')}</span>
-            {config?.connected && (
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            )}
-          </button>
+      {/* Top 7-Tab LINE OA Full Suite Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl p-3 border border-slate-200 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              { id: 'manager' as const, label: pick('ตั้งค่า & เชื่อมต่อ', 'LINE OA Manager', 'LINE OA', '连接与设置'), icon: Settings },
+              { id: 'chat' as const, label: pick('แชตสด', 'Live Chat', 'Chat', '实时聊天'), icon: MessageCircle, badge: conversations.filter((c) => c.status === 'open').length },
+              { id: 'broadcast' as const, label: pick('บรอดแคสต์', 'Broadcast', 'Broadcast', '群发广播'), icon: Megaphone },
+              { id: 'keywords' as const, label: pick('คีย์เวิร์ดตอบกลับ', 'Auto-Reply', 'Auto-Reply', '关键词回复'), icon: Zap, badge: config?.keywordRules?.length },
+              { id: 'flex' as const, label: pick('Flex Studio', 'Flex Studio', 'Flex Studio', 'Flex 卡片'), icon: Palette, badge: flexTemplates.length || undefined },
+              { id: 'richmenu' as const, label: pick('Rich Menu', 'Rich Menu', 'Rich Menu', '图文菜单'), icon: LayoutGrid },
+              { id: 'aibots' as const, label: pick('AI Bots & Keys', 'AI Bots & Keys', 'AI Bots', 'AI 机器人'), icon: Sparkles },
+            ] as const
+          ).map((t) => {
+            const Icon = t.icon;
+            const active = subTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setSubTab(t.id)}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  active
+                    ? t.id === 'chat'
+                      ? 'bg-[#06C755] text-white shadow-xs'
+                      : 'bg-[#1C538A] text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-sky-50'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{t.label}</span>
+                {'badge' in t && t.badge !== undefined && (
+                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${active ? 'bg-white/25 text-white' : 'bg-white text-slate-600'}`}>
+                    {t.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex items-center gap-2">
@@ -1402,6 +1427,37 @@ export const AdminLineOaPanel: React.FC<AdminLineOaPanelProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* ================= TAB 3-7: BROADCAST, KEYWORDS, FLEX STUDIO, RICH MENU, AI BOTS ================= */}
+      {subTab === 'broadcast' && (
+        <LineBroadcastTab token={token} flexTemplates={flexTemplates} showToast={showToast} />
+      )}
+
+      {subTab === 'keywords' && config && (
+        <LineKeywordsTab
+          rules={config.keywordRules as unknown as KeywordRuleItem[]}
+          onSaveRules={async (nextRules) => {
+            await handleSaveConfig({ keywordRules: nextRules as unknown as KeywordRule[] });
+          }}
+        />
+      )}
+
+      {subTab === 'flex' && (
+        <LineFlexStudioTab
+          token={token}
+          templates={flexTemplates}
+          onReload={loadData}
+          showToast={showToast}
+        />
+      )}
+
+      {subTab === 'richmenu' && (
+        <LineRichMenuTab token={token} showToast={showToast} />
+      )}
+
+      {subTab === 'aibots' && (
+        <LineAiBotsTab token={token} showToast={showToast} />
       )}
 
       {/* Broadcast Modal */}
