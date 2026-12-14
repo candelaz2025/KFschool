@@ -41,6 +41,7 @@ import { adminUiCopy } from '../i18n/adminUiTranslations';
 import { CmsVisualEditor } from './CmsVisualEditor';
 import { AdminChannelsPanel, AdminSeoPanel } from './AdminSeoAndChannelsPanel';
 import { AdminInboxPanel, InboxMailItem } from './AdminInboxPanel';
+import { AdminLineOaPanel } from './AdminLineOaPanel';
 
 interface AdminDashboardProps {
   open: boolean;
@@ -50,6 +51,7 @@ interface AdminDashboardProps {
 type DashboardView =
   | 'overview'
   | 'inbox'
+  | 'lineoa'
   | 'content'
   | 'media'
   | 'seo'
@@ -622,6 +624,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
   const navItems: { id: DashboardView; label: string; icon: React.FC<{ className?: string }>; badge?: number }[] = [
     { id: 'overview', label: ui.nav.overview, icon: LayoutDashboard },
     { id: 'inbox', label: uiLang === 'th' ? 'Inbox Mail (กล่องจดหมาย)' : uiLang === 'zh' ? '收件箱 (Inbox Mail)' : uiLang === 'no' ? 'Innboks (Mail)' : 'Inbox Mail', icon: Mail, badge: unreadInboxCount || undefined },
+    { id: 'lineoa', label: uiLang === 'th' ? 'LINE OA แชต & จัดการ' : uiLang === 'zh' ? 'LINE OA 聊天与管理' : uiLang === 'no' ? 'LINE OA Chat & Admin' : 'LINE OA Chat & Manager', icon: MessageCircle },
     { id: 'content', label: ui.nav.content, icon: FileEdit },
     { id: 'media', label: uiLang === 'th' ? 'รูปภาพ & ไอคอน' : uiLang === 'zh' ? '图片与图标' : uiLang === 'no' ? 'Bilder & Ikoner' : 'Media & Icons', icon: ImageIcon },
     { id: 'seo', label: uiLang === 'th' ? 'SEO & คีย์เวิร์ด' : uiLang === 'zh' ? 'SEO 与关键词' : uiLang === 'no' ? 'SEO & Nøkkelord' : 'SEO & Keywords', icon: Search },
@@ -1930,6 +1933,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
               setDraftSettings={setDraftSettings}
               onSaveSettings={handleSaveSettings}
               onReload={loadAdminData}
+              showToast={showToast}
+            />
+          )}
+
+          {/* ================= LINE OA LIVE CHAT & MANAGER ================= */}
+          {view === 'lineoa' && (
+            <AdminLineOaPanel
+              token={token}
+              adminEmail={user?.email || 'admin@kfbangkok.com'}
+              uiLang={uiLang}
               showToast={showToast}
             />
           )}
