@@ -38,6 +38,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMember, onOpenAdminCms }) 
     { href: '#contact', label: t.nav.contact },
   ];
 
+  const visibleLanguages = LANGUAGES.filter(
+    (item) => settings.enabledLanguages?.[item.code] !== false
+  );
+  const activeLanguages = visibleLanguages.length > 0 ? visibleLanguages : [LANGUAGES[0]];
+
   return (
     <header
       className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
@@ -71,32 +76,34 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMember, onOpenAdminCms }) 
 
         {/* Right Controls: 3-Language Switcher + CTA */}
         <div className="flex items-center gap-2.5">
-          {/* 3-Language Pill Switcher */}
-          <div
-            role="group"
-            aria-label="Language switcher"
-            className="inline-flex items-center bg-white/90 border border-sky-200/80 rounded-full p-1 shadow-xs"
-          >
-            {LANGUAGES.map((item) => {
-              const active = lang === item.code;
-              return (
-                <button
-                  key={item.code}
-                  type="button"
-                  onClick={() => setLang(item.code)}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                    active
-                      ? 'bg-[#1C538A] text-white shadow-xs'
-                      : 'text-slate-600 hover:text-[#1C538A] hover:bg-sky-50'
-                  }`}
-                  title={item.full}
-                >
-                  <span aria-hidden="true">{item.flag}</span>
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          {/* Language Pill Switcher (filtered by Admin enabledLanguages) */}
+          {activeLanguages.length > 1 && (
+            <div
+              role="group"
+              aria-label="Language switcher"
+              className="inline-flex items-center bg-white/90 border border-sky-200/80 rounded-full p-1 shadow-xs"
+            >
+              {activeLanguages.map((item) => {
+                const active = lang === item.code;
+                return (
+                  <button
+                    key={item.code}
+                    type="button"
+                    onClick={() => setLang(item.code)}
+                    className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                      active
+                        ? 'bg-[#1C538A] text-white shadow-xs'
+                        : 'text-slate-600 hover:text-[#1C538A] hover:bg-sky-50'
+                    }`}
+                    title={item.full}
+                  >
+                    <span aria-hidden="true">{item.flag}</span>
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Admin CMS Shortcut (when admin is logged in) */}
           {user?.role === 'admin' && (
@@ -163,8 +170,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMember, onOpenAdminCms }) 
                 <span className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
                   <Globe className="w-3.5 h-3.5" /> Language
                 </span>
-                <div className="flex gap-1.5">
-                  {LANGUAGES.map((item) => (
+                <div className="flex flex-wrap gap-1.5">
+                  {activeLanguages.map((item) => (
                     <button
                       key={item.code}
                       type="button"

@@ -35,7 +35,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth, MemberProfile } from '../context/AuthContext';
-import { useLanguage, SiteSettings, SiteMedia, DEFAULT_SITE_MEDIA } from '../i18n/LanguageContext';
+import { useLanguage, SiteSettings, SiteMedia, DEFAULT_SITE_MEDIA, DEFAULT_ENABLED_LANGUAGES } from '../i18n/LanguageContext';
 import { Language } from '../i18n/translations';
 import { adminUiCopy } from '../i18n/adminUiTranslations';
 import { CmsVisualEditor } from './CmsVisualEditor';
@@ -1075,7 +1075,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                       <Globe className="w-4 h-4" />
                     </div>
                   </div>
-                  <div className="text-3xl font-bold text-[#1C538A]">4</div>
+                  <div className="text-3xl font-bold text-[#1C538A]">
+                    {(['en', 'zh', 'th', 'no'] as Language[]).filter(
+                      (c) => settings.enabledLanguages?.[c] !== false
+                    ).length}
+                  </div>
                   <div className="text-xs text-slate-500 mt-1">{ui.overview.languagesSub}</div>
                 </div>
 
@@ -1462,6 +1466,102 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                     </div>
                   </label>
                 ))}
+              </div>
+
+              {/* Website Display Languages ON/OFF Toggles */}
+              <div className="space-y-3 bg-[#F4FAFC] p-5 rounded-2xl border border-sky-200">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-[#1C538A] flex items-center gap-2">
+                      <Globe className="w-4 h-4 text-[#2397C8]" />
+                      <span>
+                        {uiLang === 'th'
+                          ? 'เปิด/ปิด ภาษาที่แสดงผลบนหน้าเว็บไซต์'
+                          : uiLang === 'zh'
+                          ? '前台显示语言开关'
+                          : uiLang === 'no'
+                          ? 'Vis / skjul språk på nettsiden'
+                          : 'Website Display Languages (ON / OFF)'}
+                      </span>
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {uiLang === 'th'
+                        ? 'เลือกภาษาที่ต้องการให้แสดงในแถบเมนูด้านบนของหน้าเว็บ (ต้องเปิดอย่างน้อย 1 ภาษา)'
+                        : uiLang === 'zh'
+                        ? '选择要在网站顶部导航栏显示的语言（至少保持 1 种语言开启）'
+                        : uiLang === 'no'
+                        ? 'Velg hvilke språk som vises i toppmenyen (minst 1 språk må være på)'
+                        : 'Toggle which languages appear in the public website language switcher (at least 1 must stay ON).'}
+                    </p>
+                  </div>
+                  <span className="text-xs font-extrabold text-[#00958C] bg-white border border-sky-200 px-3 py-1 rounded-full">
+                    {(['en', 'zh', 'th', 'no'] as Language[]).filter(
+                      (c) => (draftSettings.enabledLanguages || DEFAULT_ENABLED_LANGUAGES)[c] !== false
+                    ).length}{' '}
+                    / 4 Active
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {(
+                    [
+                      { code: 'en' as Language, flag: '🇬🇧', name: 'English (EN)', sub: 'Primary' },
+                      { code: 'zh' as Language, flag: '🇨🇳', name: '中文 (ZH)', sub: 'Chinese' },
+                      { code: 'th' as Language, flag: '🇹🇭', name: 'ภาษาไทย (TH)', sub: 'Thai' },
+                      { code: 'no' as Language, flag: '🇳🇴', name: 'Norsk (NO)', sub: 'Norwegian' },
+                    ] as const
+                  ).map((item) => {
+                    const currentMap = draftSettings.enabledLanguages || DEFAULT_ENABLED_LANGUAGES;
+                    const isOn = currentMap[item.code] !== false;
+                    const activeCount = (['en', 'zh', 'th', 'no'] as Language[]).filter(
+                      (c) => currentMap[c] !== false
+                    ).length;
+                    const isLastActive = isOn && activeCount <= 1;
+
+                    return (
+                      <label
+                        key={item.code}
+                        className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-all ${
+                          isOn
+                            ? 'bg-white border-sky-200 shadow-2xs'
+                            : 'bg-slate-100/80 border-slate-200 opacity-70'
+                        } ${isLastActive ? 'cursor-not-allowed' : 'cursor-pointer hover:border-[#2397C8]'}`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-lg" aria-hidden="true">
+                            {item.flag}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-[#1C538A] truncate">
+                              {item.name}
+                            </div>
+                            <div className="text-[10px] font-semibold text-slate-400">
+                              {isOn ? 'ON • Visible' : 'OFF • Hidden'}
+                            </div>
+                          </div>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={isOn}
+                          disabled={isLastActive}
+                          aria-label={`Toggle ${item.name}`}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            if (!checked && activeCount <= 1) return;
+                            setDraftSettings((prev) => ({
+                              ...prev,
+                              enabledLanguages: {
+                                ...(prev.enabledLanguages || DEFAULT_ENABLED_LANGUAGES),
+                                [item.code]: checked,
+                              },
+                            }));
+                          }}
+                          className="w-4 h-4 accent-[#00958C] shrink-0"
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="space-y-3 bg-[#E5F5FA]/60 p-5 rounded-2xl border border-sky-100">

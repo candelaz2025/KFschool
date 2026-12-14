@@ -155,6 +155,15 @@ export const DEFAULT_SITE_MAIL: SiteMailSettings = {
   resendApiKey: '',
 };
 
+export type EnabledLanguagesMap = Record<Language, boolean>;
+
+export const DEFAULT_ENABLED_LANGUAGES: EnabledLanguagesMap = {
+  en: true,
+  zh: true,
+  th: true,
+  no: true,
+};
+
 export interface SiteSettings {
   snowEnabledDefault: boolean;
   show3DKids: boolean;
@@ -173,6 +182,7 @@ export interface SiteSettings {
   aiChat: SiteAiChatSettings;
   channels: SiteChannelsSettings;
   mail: SiteMailSettings;
+  enabledLanguages: EnabledLanguagesMap;
 }
 
 const DEFAULT_SETTINGS: SiteSettings = {
@@ -193,6 +203,7 @@ const DEFAULT_SETTINGS: SiteSettings = {
   aiChat: DEFAULT_SITE_AI_CHAT,
   channels: DEFAULT_SITE_CHANNELS,
   mail: DEFAULT_SITE_MAIL,
+  enabledLanguages: DEFAULT_ENABLED_LANGUAGES,
 };
 
 interface LanguageContextValue {
@@ -268,6 +279,10 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             ...DEFAULT_SITE_MAIL,
             ...(data.settings.mail || {}),
           },
+          enabledLanguages: {
+            ...DEFAULT_ENABLED_LANGUAGES,
+            ...(data.settings.enabledLanguages || {}),
+          },
         });
       }
       setCmsOnline(true);
@@ -288,6 +303,18 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       // ignore storage errors
     }
   };
+
+  // Auto-fallback if the active language is disabled by Admin
+  useEffect(() => {
+    const enabledMap = settings.enabledLanguages || DEFAULT_ENABLED_LANGUAGES;
+    if (enabledMap[lang] === false) {
+      const order: Language[] = ['en', 'zh', 'th', 'no'];
+      const firstActive = order.find((code) => enabledMap[code] !== false) || 'en';
+      if (firstActive !== lang) {
+        setLangState(firstActive);
+      }
+    }
+  }, [lang, settings.enabledLanguages]);
 
   const currentT = allContent[lang] || translations[lang];
 
