@@ -141,6 +141,20 @@ export const DEFAULT_SITE_CHANNELS: SiteChannelsSettings = {
   facebookVerifyToken: 'kf-bangkok-fb-verify-2026',
 };
 
+export interface SiteMailSettings {
+  notifyEmail: string;
+  fromEmail: string;
+  autoReplyEnabled: boolean;
+  resendApiKey: string;
+}
+
+export const DEFAULT_SITE_MAIL: SiteMailSettings = {
+  notifyEmail: 'KFBangkok@nexusfellowship.com',
+  fromEmail: 'KF Bangkok Admissions <onboarding@resend.dev>',
+  autoReplyEnabled: true,
+  resendApiKey: '',
+};
+
 export interface SiteSettings {
   snowEnabledDefault: boolean;
   show3DKids: boolean;
@@ -158,6 +172,7 @@ export interface SiteSettings {
   seo: SiteSeoSettings;
   aiChat: SiteAiChatSettings;
   channels: SiteChannelsSettings;
+  mail: SiteMailSettings;
 }
 
 const DEFAULT_SETTINGS: SiteSettings = {
@@ -177,6 +192,7 @@ const DEFAULT_SETTINGS: SiteSettings = {
   seo: DEFAULT_SITE_SEO,
   aiChat: DEFAULT_SITE_AI_CHAT,
   channels: DEFAULT_SITE_CHANNELS,
+  mail: DEFAULT_SITE_MAIL,
 };
 
 interface LanguageContextValue {
@@ -247,6 +263,10 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           channels: {
             ...DEFAULT_SITE_CHANNELS,
             ...(data.settings.channels || {}),
+          },
+          mail: {
+            ...DEFAULT_SITE_MAIL,
+            ...(data.settings.mail || {}),
           },
         });
       }

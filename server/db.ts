@@ -149,6 +149,24 @@ export function initDatabase() {
       admin_notes TEXT DEFAULT '',
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS inbox_mails (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      inquiry_id INTEGER,
+      from_name TEXT NOT NULL,
+      from_email TEXT DEFAULT '',
+      phone_or_line TEXT DEFAULT '',
+      to_email TEXT NOT NULL,
+      programme TEXT DEFAULT '',
+      subject TEXT NOT NULL,
+      body TEXT NOT NULL,
+      folder TEXT NOT NULL DEFAULT 'inbox',
+      is_read INTEGER NOT NULL DEFAULT 0,
+      is_starred INTEGER NOT NULL DEFAULT 0,
+      delivery_status TEXT NOT NULL DEFAULT 'delivered_to_inbox',
+      replies_json TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL
+    );
   `);
 
   const now = new Date().toISOString();

@@ -17,6 +17,7 @@ import {
   Image as ImageIcon,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
   MessageCircle,
   Play,
@@ -39,6 +40,7 @@ import { Language } from '../i18n/translations';
 import { adminUiCopy } from '../i18n/adminUiTranslations';
 import { CmsVisualEditor } from './CmsVisualEditor';
 import { AdminChannelsPanel, AdminSeoPanel } from './AdminSeoAndChannelsPanel';
+import { AdminInboxPanel, InboxMailItem } from './AdminInboxPanel';
 
 interface AdminDashboardProps {
   open: boolean;
@@ -47,6 +49,7 @@ interface AdminDashboardProps {
 
 type DashboardView =
   | 'overview'
+  | 'inbox'
   | 'content'
   | 'media'
   | 'seo'
@@ -187,8 +190,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
     child_name: '',
   });
 
-  // Inquiries
+  // Inquiries & Inbox Mail
   const [inquiries, setInquiries] = useState<InquiryRow[]>([]);
+  const [inboxMails, setInboxMails] = useState<InboxMailItem[]>([]);
   const [inquiryStatusFilter, setInquiryStatusFilter] = useState<string>('all');
   const [notesDraft, setNotesDraft] = useState<Record<number, string>>({});
 
@@ -222,10 +226,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
     if (!token || !open) return;
     const headers = { Authorization: `Bearer ${token}` };
     try {
-      const [mRes, iRes, mcpRes] = await Promise.all([
+      const [mRes, iRes, mcpRes, inboxRes] = await Promise.all([
         fetch('/api/members', { headers }),
         fetch('/api/inquiries', { headers }),
         fetch('/api/mcp/info'),
+        fetch('/api/inbox', { headers }),
       ]);
       if (mRes.ok) {
         const d = await mRes.json();
@@ -244,6 +249,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
       if (mcpRes.ok) {
         const d = await mcpRes.json();
         setMcpInfo(d);
+      }
+      if (inboxRes.ok) {
+        const d = await inboxRes.json();
+        setInboxMails(d.mails || []);
       }
     } catch {
       // ignore network errors
@@ -608,8 +617,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
     }
   };
 
+  const unreadInboxCount = inboxMails.filter((m) => !m.is_read && m.folder === 'inbox').length;
+
   const navItems: { id: DashboardView; label: string; icon: React.FC<{ className?: string }>; badge?: number }[] = [
     { id: 'overview', label: ui.nav.overview, icon: LayoutDashboard },
+    { id: 'inbox', label: uiLang === 'th' ? 'Inbox Mail (กล่องจดหมาย)' : uiLang === 'zh' ? '收件箱 (Inbox Mail)' : uiLang === 'no' ? 'Innboks (Mail)' : 'Inbox Mail', icon: Mail, badge: unreadInboxCount || undefined },
     { id: 'content', label: ui.nav.content, icon: FileEdit },
     { id: 'media', label: uiLang === 'th' ? 'รูปภาพ & ไอคอน' : uiLang === 'zh' ? '图片与图标' : uiLang === 'no' ? 'Bilder & Ikoner' : 'Media & Icons', icon: ImageIcon },
     { id: 'seo', label: uiLang === 'th' ? 'SEO & คีย์เวิร์ด' : uiLang === 'zh' ? 'SEO 与关键词' : uiLang === 'no' ? 'SEO & Nøkkelord' : 'SEO & Keywords', icon: Search },
@@ -1806,6 +1818,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                 )}
               </div>
             </div>
+          )}
+
+          {/* ================= INBOX MAIL ================= */}
+          {view === 'inbox' && (
+            <AdminInboxPanel
+              mails={inboxMails}
+              token={token}
+              uiLang={uiLang}
+              draftSettings={draftSettings}
+              setDraftSettings={setDraftSettings}
+              onSaveSettings={handleSaveSettings}
+              onReload={loadAdminData}
+              showToast={showToast}
+            />
           )}
 
           {/* ================= SEO & KEYWORDS OPTIMIZER ================= */}

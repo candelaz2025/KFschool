@@ -31,6 +31,7 @@ export const CalendarAndContact: React.FC = () => {
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [inboxMailId, setInboxMailId] = useState<number | null>(null);
 
   React.useEffect(() => {
     if (user) {
@@ -47,7 +48,7 @@ export const CalendarAndContact: React.FC = () => {
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = `Bearer ${token}`;
-      await fetch('/api/inquiries', {
+      const res = await fetch('/api/inquiries', {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -58,6 +59,10 @@ export const CalendarAndContact: React.FC = () => {
           message,
         }),
       });
+      if (res.ok) {
+        const data = await res.json().catch(() => null);
+        if (data?.inboxMailId) setInboxMailId(Number(data.inboxMailId));
+      }
     } catch {
       // fallback silently if offline
     } finally {
@@ -312,6 +317,12 @@ export const CalendarAndContact: React.FC = () => {
                   <p className="text-sm text-slate-700 leading-relaxed mb-5">
                     {t.contact.submittedDesc}
                   </p>
+                  {inboxMailId && (
+                    <div className="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold px-3.5 py-1.5 rounded-full mb-4">
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>Delivered to Admissions Inbox Mail #{inboxMailId}</span>
+                    </div>
+                  )}
                   <div className="flex flex-wrap justify-center gap-3">
                     <a
                       href="https://lin.ee/a5MK1PG"

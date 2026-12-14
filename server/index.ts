@@ -329,7 +329,7 @@ app.delete('/api/members/:id', requireAdmin, (req: AuthedRequest, res) => {
 // ========================
 // INQUIRIES / CAMPUS VISITS
 // ========================
-app.post('/api/inquiries', optionalAuth, (req: AuthedRequest, res) => {
+app.post('/api/inquiries', optionalAuth, async (req: AuthedRequest, res) => {
   const { parent_name, phone_or_line, email, child_age, message } = req.body || {};
   if (!parent_name || !phone_or_line) {
     res.status(400).json({ error: 'parent_name and phone_or_line are required.' });
@@ -352,8 +352,184 @@ app.post('/api/inquiries', optionalAuth, (req: AuthedRequest, res) => {
     );
   const inquiry = db
     .prepare(`SELECT * FROM inquiries WHERE id = ?`)
-    .get(Number(info.lastInsertRowid));
-  res.status(201).json({ ok: true, inquiry });
+    .get(Number(info.lastInsertRowid)) as Record<string, unknown>;
+
+  // Automatically create an Inbox Mail message for every Campus Tour / Inquiry submission
+  const settingsObj = getSiteSettings() as {
+    contactEmail?: string;
+    mail?: { notifyEmail?: string; fromEmail?: string; resendApiKey?: string };
+  };
+  const toEmail =
+    settingsObj?.mail?.notifyEmail || settingsObj?.contactEmail || 'KFBangkok@nexusfellowship.com';
+  const fromEmail = String(email || req.user?.email || '');
+  const programme = String(child_age || 'General Inquiry');
+  const mailSubject = `[Campus Tour Inquiry] ${String(parent_name)} — ${programme}`;
+  const mailBody = [
+    `New Campus Tour / Inquiry received from the KF Bangkok website:`,
+    ``,
+    `Parent's Full Name: ${String(parent_name)}`,
+    `Phone / LINE ID: ${String(phone_or_line)}`,
+    `Email Address: ${fromEmail || '(not provided)'}`,
+    `Programme of Interest: ${programme}`,
+    ``,
+    `Message:`,
+    String(message || '(No additional message provided)'),
+  ].join('\n');
+
+  let deliveryStatus = 'delivered_to_inbox';
+  if (settingsObj?.mail?.resendApiKey) {
+    try {
+      const resendRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${settingsObj.mail.resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: settingsObj.mail.fromEmail || 'KF Bangkok Admissions <onboarding@resend.dev>',
+          to: [toEmail],
+          reply_to: fromEmail || undefined,
+          subject: mailSubject,
+          text: mailBody,
+        }),
+      });
+      if (resendRes.ok) deliveryStatus = 'sent_via_email';
+    } catch {
+      // keep delivered_to_inbox
+    }
+  }
+
+  const mailInfo = db
+    .prepare(
+      `INSERT INTO inbox_mails (inquiry_id, from_name, from_email, phone_or_line, to_email, programme, subject, body, folder, is_read, is_starred, delivery_status, replies_json, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'inbox', 0, 0, ?, '[]', ?)`
+    )
+    .run(
+      Number(info.lastInsertRowid),
+      String(parent_name),
+      fromEmail,
+      String(phone_or_line),
+      toEmail,
+      programme,
+      mailSubject,
+      mailBody,
+      deliveryStatus,
+      now
+    );
+
+  res.status(201).json({
+    ok: true,
+    inquiry,
+    inboxMailId: Number(mailInfo.lastInsertRowid),
+    deliveryStatus,
+  });
+});
+
+// ========================
+// ADMIN INBOX MAIL SYSTEM
+// ========================
+app.get('/api/inbox', requireAdmin, (_req, res) => {
+  const rows = db.prepare(`SELECT * FROM inbox_mails ORDER BY id DESC`).all() as Record<string, unknown>[];
+  const mails = rows.map((r) => ({
+    ...r,
+    is_read: Boolean(r.is_read),
+    is_starred: Boolean(r.is_starred),
+    replies: JSON.parse(String(r.replies_json || '[]')),
+  }));
+  const unreadCount = mails.filter((m) => !m.is_read && m.folder === 'inbox').length;
+  res.json({ ok: true, mails, unreadCount });
+});
+
+app.patch('/api/inbox/:id', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const existing = db.prepare(`SELECT * FROM inbox_mails WHERE id = ?`).get(id) as Record<string, unknown> | undefined;
+  if (!existing) {
+    res.status(404).json({ error: 'Mail not found' });
+    return;
+  }
+  const isRead = req.body?.is_read !== undefined ? (req.body.is_read ? 1 : 0) : Number(existing.is_read);
+  const isStarred = req.body?.is_starred !== undefined ? (req.body.is_starred ? 1 : 0) : Number(existing.is_starred);
+  const folder = typeof req.body?.folder === 'string' ? req.body.folder : String(existing.folder);
+  db.prepare(`UPDATE inbox_mails SET is_read = ?, is_starred = ?, folder = ? WHERE id = ?`).run(
+    isRead,
+    isStarred,
+    folder,
+    id
+  );
+  res.json({ ok: true, id, is_read: Boolean(isRead), is_starred: Boolean(isStarred), folder });
+});
+
+app.post('/api/inbox/:id/reply', requireAdmin, async (req: AuthedRequest, res) => {
+  const id = Number(req.params.id);
+  const existing = db.prepare(`SELECT * FROM inbox_mails WHERE id = ?`).get(id) as Record<string, unknown> | undefined;
+  if (!existing) {
+    res.status(404).json({ error: 'Mail not found' });
+    return;
+  }
+  const replyBody = String(req.body?.body || '').trim();
+  const replySubject = String(req.body?.subject || `Re: ${existing.subject}`);
+  if (!replyBody) {
+    res.status(400).json({ error: 'Reply body is required' });
+    return;
+  }
+
+  const settingsObj = getSiteSettings() as {
+    contactEmail?: string;
+    mail?: { fromEmail?: string; resendApiKey?: string };
+  };
+  let deliveryStatus = 'saved_in_thread';
+  const recipient = String(existing.from_email || '').trim();
+
+  if (settingsObj?.mail?.resendApiKey && recipient) {
+    try {
+      const resendRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${settingsObj.mail.resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: settingsObj.mail.fromEmail || 'KF Bangkok Admissions <onboarding@resend.dev>',
+          to: [recipient],
+          subject: replySubject,
+          text: replyBody,
+        }),
+      });
+      if (resendRes.ok) deliveryStatus = 'sent_via_email';
+    } catch {
+      // keep saved_in_thread
+    }
+  }
+
+  const replies = JSON.parse(String(existing.replies_json || '[]'));
+  const newReply = {
+    id: `rep-${Date.now()}`,
+    from: req.user?.email || 'admin@kfbangkok.com',
+    to: recipient || String(existing.phone_or_line || ''),
+    subject: replySubject,
+    body: replyBody,
+    delivery_status: deliveryStatus,
+    sent_at: new Date().toISOString(),
+  };
+  replies.push(newReply);
+
+  db.prepare(`UPDATE inbox_mails SET replies_json = ?, is_read = 1 WHERE id = ?`).run(
+    JSON.stringify(replies),
+    id
+  );
+  if (existing.inquiry_id) {
+    db.prepare(`UPDATE inquiries SET status = 'contacted', admin_notes = ? WHERE id = ?`).run(
+      `Replied via Inbox Mail: ${replyBody.slice(0, 120)}`,
+      Number(existing.inquiry_id)
+    );
+  }
+  res.json({ ok: true, reply: newReply, replies });
+});
+
+app.delete('/api/inbox/:id', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  db.prepare(`DELETE FROM inbox_mails WHERE id = ?`).run(id);
+  res.json({ ok: true });
 });
 
 app.get('/api/inquiries', requireAuth, (req: AuthedRequest, res) => {
