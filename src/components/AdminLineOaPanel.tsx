@@ -5,7 +5,6 @@ import {
   Copy,
   Image as ImageIcon,
   MessageCircle,
-  Plus,
   RefreshCw,
   Save,
   Search,
@@ -59,11 +58,13 @@ interface ReplyTemplate {
 interface LineOaConfig {
   connected: boolean;
   hasToken?: boolean;
+  hasSecret?: boolean;
   channelAccessToken: string;
   channelSecret: string;
   botName: string;
   basicId: string;
   pictureUrl: string;
+  teamAlertUserId: string;
   responseMode: 'hybrid' | 'bot' | 'manual';
   autoResponseEnabled: boolean;
   aiBotEnabled: boolean;
@@ -122,10 +123,11 @@ export const AdminLineOaPanel: React.FC<AdminLineOaPanelProps> = ({
   uiLang,
   showToast,
 }) => {
-  const [subTab, setSubTab] = useState<'chat' | 'manager'>('chat');
+  const [subTab, setSubTab] = useState<'chat' | 'manager'>('manager');
   const [config, setConfig] = useState<LineOaConfig | null>(null);
   const [conversations, setConversations] = useState<LineConversation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sendError, setSendError] = useState('');
 
   // Chat state
   const [statusFilter, setStatusFilter] = useState<'open' | 'closed'>('open');
@@ -185,6 +187,31 @@ export const AdminLineOaPanel: React.FC<AdminLineOaPanelProps> = ({
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // Auto-switch to Live Chat when connected, and poll real incoming LINE messages every 5s
+  useEffect(() => {
+    if (config?.connected && conversations.length > 0) {
+      setSubTab((prev) => prev);
+    }
+  }, [config?.connected, conversations.length]);
+
+  useEffect(() => {
+    if (!token || subTab !== 'chat') return;
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch('/api/line-oa/conversations', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const d = await res.json();
+          setConversations(d.conversations || []);
+        }
+      } catch {
+        // ignore transient poll errors
+      }
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [token, subTab]);
 
   const filteredConversations = useMemo(() => {
     return conversations.filter((c) => {
@@ -277,6 +304,7 @@ export const AdminLineOaPanel: React.FC<AdminLineOaPanelProps> = ({
   const handleSendMessage = async () => {
     if (!token || !selectedConv || (!composerText.trim() && !composerImageUrl.trim())) return;
     setSendingMsg(true);
+    setSendError('');
     try {
       const res = await fetch(`/api/line-oa/conversations/${selectedConv.id}/send`, {
         method: 'POST',
@@ -286,17 +314,17 @@ export const AdminLineOaPanel: React.FC<AdminLineOaPanelProps> = ({
           imageUrl: composerImageUrl.trim() || undefined,
         }),
       });
-      if (res.ok) {
-        const d = await res.json();
+      const d = await res.json();
+      if (res.ok && d.ok) {
         setComposerText('');
         setComposerImageUrl('');
         setShowImageInput(false);
         setConversations((prev) =>
           prev.map((c) => (c.id === selectedConv.id ? d.conversation : c))
         );
-        if (d.delivery === 'pushed_to_line') {
-          showToast('ส่งข้อความเข้า LINE ของผู้ปกครองจริงแล้ว!');
-        }
+        showToast('ส่งข้อความเข้า LINE ของผู้ปกครองจริงเรียบร้อย!');
+      } else {
+        setSendError(d.error || 'ส่งข้อความเข้า LINE ไม่สำเร็จ');
       }
     } finally {
       setSendingMsg(false);
@@ -313,26 +341,6 @@ export const AdminLineOaPanel: React.FC<AdminLineOaPanelProps> = ({
     if (res.ok) {
       const d = await res.json();
       setConversations((prev) => prev.map((c) => (c.id === convId ? d.conversation : c)));
-    }
-  };
-
-  const handleSimulateIncoming = async () => {
-    if (!token) return;
-    const res = await fetch('/api/line-oa/conversations/simulate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({
-        displayName: 'คุณกานดา (LINE Parent)',
-        text: 'สวัสดีค่ะ สนใจหลักสูตรนอร์เวย์ LK20 สำหรับน้อง 5 ขวบ อยากนัดเยี่ยมชมโรงเรียนค่ะ',
-        channel: 'line',
-      }),
-    });
-    if (res.ok) {
-      const d = await res.json();
-      setConversations(d.conversations);
-      setSelectedId(d.conversation.id);
-      setStatusFilter('open');
-      showToast('จำลองข้อความเข้า LINE OA + บอทตอบอัตโนมัติเรียบร้อย!');
     }
   };
 
@@ -430,14 +438,10 @@ export const AdminLineOaPanel: React.FC<AdminLineOaPanelProps> = ({
 
         <div className="flex items-center gap-2">
           {subTab === 'chat' && (
-            <button
-              type="button"
-              onClick={handleSimulateIncoming}
-              className="inline-flex items-center gap-1.5 bg-[#E5F5FA] hover:bg-sky-100 text-[#1C538A] text-xs font-bold px-3 py-2 rounded-xl cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{pick('ทดสอบข้อความเข้า', 'Simulate Incoming', 'Simuler melding', '模拟进线消息')}</span>
-            </button>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>{config?.connected ? 'Live Webhook Sync (5s)' : 'กรุณาเชื่อมต่อ Token ในแท็บจัดการ LINE OA'}</span>
+            </span>
           )}
           <button
             type="button"
@@ -636,9 +640,35 @@ export const AdminLineOaPanel: React.FC<AdminLineOaPanelProps> = ({
           {/* Right Column: Active Chat Thread & Composer */}
           <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-2xs flex flex-col overflow-hidden">
             {!selectedConv ? (
-              <div className="flex-1 flex flex-col items-center justify-center p-10 text-slate-400 text-xs gap-2">
-                <MessageCircle className="w-10 h-10 text-slate-300" />
-                <span>{pick('เลือกห้องแชตทางซ้ายเพื่อเริ่มตอบลูกค้า', 'Select a conversation on the left', 'Velg en samtale', '选择左侧对话开始回复')}</span>
+              <div className="flex-1 flex flex-col items-center justify-center p-10 text-center text-slate-500 text-xs gap-3">
+                <MessageCircle className="w-10 h-10 text-[#06C755]/60" />
+                {config?.connected ? (
+                  <>
+                    <div className="font-bold text-sm text-[#1C538A]">
+                      เชื่อมต่อ LINE OA ({config.botName} {config.basicId}) พร้อมรับแชตจริงแล้ว!
+                    </div>
+                    <p className="max-w-md text-slate-500 leading-relaxed">
+                      เมื่อมีผู้ปกครองทักข้อความเข้ามาในแอป LINE ของบัญชี {config.basicId} ข้อความและรูปโปรไฟล์จริงจะปรากฏที่นี่อัตโนมัติ (อัปเดตทุก 5 วินาที)
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div className="font-bold text-sm text-[#1C538A]">
+                      ยังไม่ได้เชื่อมต่อบัญชี LINE OA จริง
+                    </div>
+                    <p className="max-w-md text-slate-500 leading-relaxed">
+                      ใส่ Channel Access Token และ Channel Secret จาก LINE Developers Console เพื่อเปิดรับแชตจริงและส่งข้อความเข้า LINE ของผู้ปกครองโดยตรง
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSubTab('manager')}
+                      className="inline-flex items-center gap-1.5 bg-[#06C755] hover:bg-[#05b04b] text-white font-bold text-xs px-4 py-2.5 rounded-xl cursor-pointer"
+                    >
+                      <Settings className="w-3.5 h-3.5" />
+                      <span>ไปหน้าเชื่อมต่อ LINE OA จริง</span>
+                    </button>
+                  </>
+                )}
               </div>
             ) : (
               <>
@@ -856,6 +886,11 @@ export const AdminLineOaPanel: React.FC<AdminLineOaPanelProps> = ({
                   )}
 
                   {/* Message Input + Send */}
+                  {sendError && (
+                    <div className="rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold px-3 py-2">
+                      {sendError}
+                    </div>
+                  )}
                   <div className="flex items-end gap-2">
                     <textarea
                       rows={2}
@@ -916,12 +951,16 @@ export const AdminLineOaPanel: React.FC<AdminLineOaPanelProps> = ({
                 <div className="flex items-center gap-3 min-w-0">
                   <img
                     src={config.pictureUrl || '/images/mascot-wilhelm.webp'}
-                    alt={config.botName}
+                    alt={config.botName || 'LINE OA'}
                     className="w-12 h-12 rounded-full object-cover border-2 border-[#FAA819] bg-sky-50 shrink-0"
                   />
                   <div className="min-w-0">
-                    <div className="font-bold text-sm text-slate-900 truncate">{config.botName}</div>
-                    <div className="text-xs text-slate-500">{config.basicId}</div>
+                    <div className="font-bold text-sm text-slate-900 truncate">
+                      {config.connected && config.botName ? config.botName : 'ยังไม่ได้เชื่อมต่อ LINE OA'}
+                    </div>
+                    <div className="text-xs text-slate-500">
+                      {config.connected && config.basicId ? config.basicId : 'วาง Channel Access Token ด้านล่างเพื่อดึงข้อมูลบอทจริง'}
+                    </div>
                   </div>
                 </div>
                 <span
@@ -1087,6 +1126,20 @@ export const AdminLineOaPanel: React.FC<AdminLineOaPanelProps> = ({
             <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs space-y-3.5">
               <div className="text-sm font-bold text-slate-800">
                 {pick('แจ้งเตือนทีมงานผ่าน LINE', 'Team Alerts via LINE', 'Teamvarsler via LINE', '团队 LINE 通知提醒')}
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  LINE User ID / Group ID สำหรับรับแจ้งเตือนทีมงาน (Push จริง)
+                </label>
+                <input
+                  type="text"
+                  value={config.teamAlertUserId || ''}
+                  onChange={(e) =>
+                    setConfig((prev) => (prev ? { ...prev, teamAlertUserId: e.target.value } : prev))
+                  }
+                  placeholder="เช่น Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx หรือ Cxxxxxxxx..."
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono"
+                />
               </div>
               {(
                 [

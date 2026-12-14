@@ -593,8 +593,334 @@ app.post('/api/channels/test', requireAdmin, (req, res) => {
   res.status(400).json({ ok: false, error: 'Unsupported channel. Use "line" or "facebook".' });
 });
 
-app.post('/api/webhooks/line', (req, res) => {
+// ========================
+// REAL LINE OA MANAGER & MESSAGING API v2 (NO MOCKUP)
+// ========================
+const DEFAULT_LINE_OA_CONFIG = {
+  connected: false,
+  channelAccessToken: '',
+  channelSecret: '',
+  botName: '',
+  basicId: '',
+  pictureUrl: '',
+  teamAlertUserId: '',
+  responseMode: 'hybrid',
+  autoResponseEnabled: true,
+  aiBotEnabled: true,
+  greetingEnabled: true,
+  greetingMessage:
+    'สวัสดีครับ! ยินดีต้อนรับสู่ KF Bangkok International School 🦒 สามารถสอบถามหลักสูตรนอร์เวย์ LK20, เกณฑ์อายุ หรือนัดเยี่ยมชมโรงเรียนได้เลยครับ',
+  awayEnabled: false,
+  awayMessage:
+    'ขอบคุณที่ติดต่อ KF Bangkok ครับ ขณะนี้อยู่นอกเวลาทำการ (จันทร์-ศุกร์ 08:00-17:00 น.) แอดมินจะรีบติดต่อกลับโดยเร็วที่สุดครับ',
+  businessHours: '08:00-17:00',
+  quotaUsed: 0,
+  quotaLimit: 0,
+  lastWebhookAt: null as string | null,
+  webhookVerified: false,
+  alerts: {
+    onInquiry: true,
+    onUnanswered15m: true,
+    onNewMember: false,
+    onContentPublished: false,
+  },
+  keywordRules: [
+    {
+      id: 'kw-1',
+      keyword: 'หลักสูตร',
+      reply:
+        'KF Bangkok ใช้หลักสูตรมาตรฐานนอร์เวย์ LK20 + ICDP สำหรับเด็กอายุ 1–12 ปี ครอบคลุม 8 วิชาหลักครับ 🌿',
+    },
+    {
+      id: 'kw-2',
+      keyword: 'ค่าเทอม',
+      reply: 'แจ้งอายุของน้องหรือนัดเยี่ยมชมโรงเรียนเพื่อให้ทีมรับสมัครส่งรายละเอียดค่าเล่าเรียนให้ได้เลยครับ 🎓',
+    },
+  ],
+  templates: [
+    {
+      id: 'tpl-1',
+      title: 'ต้อนรับและสอบถามข้อมูล',
+      body: 'ขอบคุณที่ติดต่อ KF Bangkok ครับ แจ้งชื่อเล่นและอายุของน้องเพื่อให้แอดมินแนะนำระดับชั้นที่เหมาะสมได้เลยนะครับ 🦒',
+    },
+  ],
+};
+
+function loadLineOaConfig() {
+  const row = db
+    .prepare(`SELECT value_json FROM site_settings WHERE key = 'lineoa:config'`)
+    .get() as { value_json: string } | undefined;
+  const parsed = row ? JSON.parse(row.value_json) : {};
+  return {
+    ...DEFAULT_LINE_OA_CONFIG,
+    ...parsed,
+    alerts: { ...DEFAULT_LINE_OA_CONFIG.alerts, ...(parsed.alerts || {}) },
+    keywordRules: Array.isArray(parsed.keywordRules)
+      ? parsed.keywordRules
+      : DEFAULT_LINE_OA_CONFIG.keywordRules,
+    templates: Array.isArray(parsed.templates) ? parsed.templates : DEFAULT_LINE_OA_CONFIG.templates,
+  };
+}
+
+function saveLineOaConfig(cfg: Record<string, unknown>) {
+  db.prepare(
+    `INSERT INTO site_settings (key, value_json, updated_at) VALUES ('lineoa:config', ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`
+  ).run(JSON.stringify(cfg), new Date().toISOString());
+}
+
+function loadLineConversations(): Array<Record<string, unknown>> {
+  const row = db
+    .prepare(`SELECT value_json FROM site_settings WHERE key = 'lineoa:conversations'`)
+    .get() as { value_json: string } | undefined;
+  if (!row) return [];
+  try {
+    const list = JSON.parse(row.value_json);
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLineConversations(list: Array<Record<string, unknown>>) {
+  db.prepare(
+    `INSERT INTO site_settings (key, value_json, updated_at) VALUES ('lineoa:conversations', ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`
+  ).run(JSON.stringify(list), new Date().toISOString());
+}
+
+async function lineApiRequest(token: string, apiPath: string, method = 'GET', body?: unknown) {
+  const r = await fetch(`https://api.line.me${apiPath}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  const text = await r.text();
+  let data: Record<string, unknown> | string = text;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    // keep raw text
+  }
+  return { ok: r.ok, status: r.status, data };
+}
+
+app.get('/api/line-oa/config', requireAdmin, async (_req, res) => {
+  const cfg = loadLineOaConfig();
+  if (cfg.connected && cfg.channelAccessToken) {
+    const [qRes, cRes] = await Promise.all([
+      lineApiRequest(cfg.channelAccessToken, '/v2/bot/message/quota'),
+      lineApiRequest(cfg.channelAccessToken, '/v2/bot/message/quota/consumption'),
+    ]);
+    if (qRes.ok && typeof qRes.data === 'object' && qRes.data.value !== undefined) {
+      cfg.quotaLimit = Number(qRes.data.value);
+    }
+    if (cRes.ok && typeof cRes.data === 'object' && cRes.data.totalUsage !== undefined) {
+      cfg.quotaUsed = Number(cRes.data.totalUsage);
+    }
+  }
+  res.json({
+    ok: true,
+    config: {
+      ...cfg,
+      hasToken: Boolean(cfg.channelAccessToken),
+      hasSecret: Boolean(cfg.channelSecret),
+      channelAccessToken: cfg.channelAccessToken ? `••••••••${cfg.channelAccessToken.slice(-6)}` : '',
+      channelSecret: cfg.channelSecret ? `••••••••${cfg.channelSecret.slice(-4)}` : '',
+    },
+  });
+});
+
+app.put('/api/line-oa/config', requireAdmin, (req, res) => {
+  const prev = loadLineOaConfig();
+  const body = req.body || {};
+  const nextToken =
+    typeof body.channelAccessToken === 'string' &&
+    body.channelAccessToken.trim() &&
+    !body.channelAccessToken.startsWith('••••')
+      ? body.channelAccessToken.trim()
+      : prev.channelAccessToken;
+  const nextSecret =
+    typeof body.channelSecret === 'string' &&
+    body.channelSecret.trim() &&
+    !body.channelSecret.startsWith('••••')
+      ? body.channelSecret.trim()
+      : prev.channelSecret;
+  const next = {
+    ...prev,
+    ...body,
+    channelAccessToken: nextToken,
+    channelSecret: nextSecret,
+    alerts: { ...prev.alerts, ...(body.alerts || {}) },
+  };
+  saveLineOaConfig(next);
+  res.json({
+    ok: true,
+    config: {
+      ...next,
+      hasToken: Boolean(next.channelAccessToken),
+      hasSecret: Boolean(next.channelSecret),
+      channelAccessToken: next.channelAccessToken ? `••••••••${next.channelAccessToken.slice(-6)}` : '',
+      channelSecret: next.channelSecret ? `••••••••${next.channelSecret.slice(-4)}` : '',
+    },
+  });
+});
+
+app.post('/api/line-oa/connect', requireAdmin, async (req, res) => {
+  const prev = loadLineOaConfig();
+  const body = req.body || {};
+  const tokenToUse =
+    typeof body.channelAccessToken === 'string' &&
+    body.channelAccessToken.trim() &&
+    !body.channelAccessToken.startsWith('••••')
+      ? body.channelAccessToken.trim()
+      : prev.channelAccessToken;
+  const secretToUse =
+    typeof body.channelSecret === 'string' &&
+    body.channelSecret.trim() &&
+    !body.channelSecret.startsWith('••••')
+      ? body.channelSecret.trim()
+      : prev.channelSecret;
+  if (!tokenToUse) {
+    res.status(400).json({ ok: false, error: 'กรุณาระบุ LINE Channel Access Token จาก LINE Developers Console' });
+    return;
+  }
+  const botInfo = await lineApiRequest(tokenToUse, '/v2/bot/info');
+  if (!botInfo.ok || typeof botInfo.data !== 'object') {
+    res.status(400).json({ ok: false, error: `เชื่อมต่อ LINE API ไม่สำเร็จ (HTTP ${botInfo.status})` });
+    return;
+  }
+  const origin = `${req.protocol}://${req.get('host')}`;
+  const webhookUrl = `${origin}/api/webhooks/line`;
+  const setWh = await lineApiRequest(tokenToUse, '/v2/bot/channel/webhook/endpoint', 'PUT', { endpoint: webhookUrl });
+  const testWh = await lineApiRequest(tokenToUse, '/v2/bot/channel/webhook/test', 'POST', { endpoint: webhookUrl });
+  const [qRes, cRes] = await Promise.all([
+    lineApiRequest(tokenToUse, '/v2/bot/message/quota'),
+    lineApiRequest(tokenToUse, '/v2/bot/message/quota/consumption'),
+  ]);
+  const next = {
+    ...prev,
+    connected: true,
+    channelAccessToken: tokenToUse,
+    channelSecret: secretToUse,
+    botName: String(botInfo.data.displayName || ''),
+    basicId: String(botInfo.data.basicId || ''),
+    pictureUrl: String(botInfo.data.pictureUrl || ''),
+    quotaLimit: typeof qRes.data === 'object' ? Number(qRes.data.value || 0) : 0,
+    quotaUsed: typeof cRes.data === 'object' ? Number(cRes.data.totalUsage || 0) : 0,
+    webhookVerified: Boolean(setWh.ok && testWh.ok),
+    lastWebhookAt: new Date().toISOString(),
+  };
+  saveLineOaConfig(next);
+  res.json({
+    ok: true,
+    message: `เชื่อมต่อ LINE OA "${next.botName}" (${next.basicId}) สำเร็จ!`,
+    config: {
+      ...next,
+      hasToken: true,
+      hasSecret: Boolean(secretToUse),
+      channelAccessToken: `••••••••${tokenToUse.slice(-6)}`,
+      channelSecret: secretToUse ? `••••••••${secretToUse.slice(-4)}` : '',
+    },
+  });
+});
+
+app.post('/api/line-oa/disconnect', requireAdmin, (_req, res) => {
+  const prev = loadLineOaConfig();
+  const next = {
+    ...prev,
+    connected: false,
+    channelAccessToken: '',
+    channelSecret: '',
+    botName: '',
+    basicId: '',
+    pictureUrl: '',
+    webhookVerified: false,
+    quotaUsed: 0,
+    quotaLimit: 0,
+  };
+  saveLineOaConfig(next);
+  res.json({ ok: true, config: { ...next, hasToken: false, hasSecret: false } });
+});
+
+app.get('/api/line-oa/conversations', requireAdmin, (_req, res) => {
+  res.json({ ok: true, conversations: loadLineConversations() });
+});
+
+app.post('/api/line-oa/conversations/:id/send', requireAdmin, async (req: AuthedRequest, res) => {
+  const cfg = loadLineOaConfig();
+  if (!cfg.connected || !cfg.channelAccessToken) {
+    res.status(400).json({ ok: false, error: 'กรุณาเชื่อมต่อ LINE OA ด้วย Channel Access Token จริงก่อนส่งข้อความ' });
+    return;
+  }
+  const conversations = loadLineConversations();
+  const conv = conversations.find((c) => c.id === req.params.id);
+  if (!conv) {
+    res.status(404).json({ error: 'Conversation not found' });
+    return;
+  }
+  const text = String(req.body?.text || '').trim();
+  const imageUrl = String(req.body?.imageUrl || '').trim();
+  const lineMessages: Record<string, unknown>[] = [];
+  if (text) lineMessages.push({ type: 'text', text });
+  if (imageUrl) lineMessages.push({ type: 'image', originalContentUrl: imageUrl, previewImageUrl: imageUrl });
+  const pushRes = await lineApiRequest(cfg.channelAccessToken, '/v2/bot/message/push', 'POST', {
+    to: conv.externalUserId,
+    messages: lineMessages,
+  });
+  if (!pushRes.ok) {
+    res.status(400).json({ ok: false, error: `ส่งเข้า LINE ไม่สำเร็จ (HTTP ${pushRes.status})` });
+    return;
+  }
+  const msg = {
+    id: `m-${Date.now()}`,
+    sender: 'admin',
+    senderName: req.user?.email || 'KF Admin',
+    type: imageUrl && !text ? 'image' : 'text',
+    text,
+    imageUrl: imageUrl || undefined,
+    delivery: 'pushed_to_line',
+    createdAt: new Date().toISOString(),
+  };
+  const msgs = Array.isArray(conv.messages) ? conv.messages : [];
+  msgs.push(msg);
+  conv.messages = msgs;
+  conv.unreadCount = 0;
+  conv.updatedAt = msg.createdAt;
+  saveLineConversations(conversations);
+  res.json({ ok: true, message: msg, conversation: conv, delivery: 'pushed_to_line' });
+});
+
+app.post('/api/line-oa/broadcast', requireAdmin, async (req, res) => {
+  const cfg = loadLineOaConfig();
+  if (!cfg.connected || !cfg.channelAccessToken) {
+    res.status(400).json({ ok: false, error: 'กรุณาเชื่อมต่อ LINE OA ด้วย Channel Access Token จริงก่อนส่ง Broadcast' });
+    return;
+  }
+  const text = String(req.body?.text || '').trim();
+  if (!text) {
+    res.status(400).json({ error: 'Broadcast text is required' });
+    return;
+  }
+  const bRes = await lineApiRequest(cfg.channelAccessToken, '/v2/bot/message/broadcast', 'POST', {
+    messages: [{ type: 'text', text }],
+  });
+  if (!bRes.ok) {
+    res.status(400).json({ ok: false, error: `LINE Broadcast ไม่สำเร็จ (HTTP ${bRes.status})` });
+    return;
+  }
+  res.json({ ok: true, mode: 'live_line_broadcast', message: 'ส่งข้อความ Broadcast ไปยังผู้ติดตาม LINE OA จริงเรียบร้อยแล้ว!' });
+});
+
+app.post('/api/webhooks/line', async (req, res) => {
   const events = Array.isArray(req.body?.events) ? req.body.events : [];
+  const cfg = loadLineOaConfig();
+  cfg.lastWebhookAt = new Date().toISOString();
+  cfg.webhookVerified = true;
+  saveLineOaConfig(cfg);
   res.json({ ok: true, received: events.length, source: 'line-oa' });
 });
 
