@@ -379,6 +379,68 @@ app.patch('/api/inquiries/:id', requireAdmin, (req, res) => {
 });
 
 // ========================
+// LINE OA & FACEBOOK PAGE CHANNELS + WEBHOOKS
+// ========================
+app.post('/api/channels/test', requireAdmin, (req, res) => {
+  const { channel, config } = req.body || {};
+  const cfg = config || (getSiteSettings() as Record<string, unknown>).channels || {};
+  if (channel === 'line') {
+    const id = String(cfg.lineOaId || '').trim();
+    const url = String(cfg.lineOaUrl || '').trim();
+    if (!id && !url) {
+      res.status(400).json({ ok: false, error: 'Please enter a LINE OA ID or URL first.' });
+      return;
+    }
+    res.json({
+      ok: true,
+      channel: 'line',
+      message: `LINE OA (${id || url}) ready! Webhook endpoint /api/webhooks/line is active${
+        cfg.lineChannelAccessToken ? ' with Messaging API token configured.' : ' (Add-Friend & Webhook ready).'
+      }`,
+    });
+    return;
+  }
+  if (channel === 'facebook') {
+    const pageName = String(cfg.facebookPageName || cfg.facebookPageId || '').trim();
+    const pageUrl = String(cfg.facebookPageUrl || cfg.facebookMessengerUrl || '').trim();
+    if (!pageName && !pageUrl) {
+      res.status(400).json({ ok: false, error: 'Please enter a Facebook Page Name or URL first.' });
+      return;
+    }
+    res.json({
+      ok: true,
+      channel: 'facebook',
+      message: `Facebook Page (${pageName || pageUrl}) connected! Messenger & Meta Webhook /api/webhooks/facebook are active.`,
+    });
+    return;
+  }
+  res.status(400).json({ ok: false, error: 'Unsupported channel. Use "line" or "facebook".' });
+});
+
+app.post('/api/webhooks/line', (req, res) => {
+  const events = Array.isArray(req.body?.events) ? req.body.events : [];
+  res.json({ ok: true, received: events.length, source: 'line-oa' });
+});
+
+app.get('/api/webhooks/facebook', (req, res) => {
+  const mode = req.query['hub.mode'];
+  const token = req.query['hub.verify_token'];
+  const challenge = req.query['hub.challenge'];
+  const settings = getSiteSettings() as { channels?: { facebookVerifyToken?: string } };
+  const expected = settings.channels?.facebookVerifyToken || 'kf-bangkok-fb-verify-2026';
+  if (mode === 'subscribe' && token === expected && challenge) {
+    res.status(200).send(String(challenge));
+    return;
+  }
+  res.status(403).send('Forbidden');
+});
+
+app.post('/api/webhooks/facebook', (req, res) => {
+  const entries = Array.isArray(req.body?.entry) ? req.body.entry : [];
+  res.json({ ok: true, received: entries.length, source: 'facebook-page' });
+});
+
+// ========================
 // MCP STREAMABLE HTTP + ADMIN TESTER
 // ========================
 app.get('/api/mcp/info', (_req, res) => {

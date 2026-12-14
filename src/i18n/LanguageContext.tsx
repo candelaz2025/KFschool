@@ -51,6 +51,96 @@ export const DEFAULT_SITE_MEDIA: SiteMedia = {
   valForgiveness: '',
 };
 
+export interface SiteSeoSettings {
+  metaTitle: string;
+  metaDescription: string;
+  keywords: string[];
+  canonicalUrl: string;
+  ogTitle: string;
+  ogDescription: string;
+  ogImage: string;
+  robots: string;
+  googleSiteVerification: string;
+  googleAnalyticsId: string;
+  schemaOrgEnabled: boolean;
+}
+
+export interface SiteAiChatSettings {
+  enabled: boolean;
+  mascotName: string;
+  mascotAvatar: string;
+  welcomeMessage: {
+    th: string;
+    en: string;
+    no: string;
+    zh: string;
+  };
+}
+
+export interface SiteChannelsSettings {
+  lineOaEnabled: boolean;
+  lineOaId: string;
+  lineOaUrl: string;
+  lineChannelAccessToken: string;
+  lineNotifyOnInquiry: boolean;
+  facebookEnabled: boolean;
+  facebookPageName: string;
+  facebookPageId: string;
+  facebookPageUrl: string;
+  facebookMessengerUrl: string;
+  facebookVerifyToken: string;
+}
+
+export const DEFAULT_SITE_SEO: SiteSeoSettings = {
+  metaTitle: 'KF Bangkok — Norwegian International School & Kindergarten (LK20 & ICDP)',
+  metaDescription:
+    'KF Bangkok brings Norway’s acclaimed LK20 curriculum & ICDP early childhood education to Bangkok. Ages 1–12, organic meals, PM2.5 safe classrooms, and a warm family community.',
+  keywords: [
+    'KF Bangkok',
+    'Norwegian International School Bangkok',
+    'LK20 curriculum Thailand',
+    'ICDP kindergarten Bangkok',
+    'Nordic school Bangkok',
+    '曼谷挪威国际学校',
+    'โรงเรียนนานาชาตินอร์เวย์ กรุงเทพ',
+  ],
+  canonicalUrl: 'https://kf-bangkok.sorachetkevin.workers.dev/',
+  ogTitle: 'KF Bangkok — Norwegian International School & Kindergarten',
+  ogDescription:
+    'Norwegian LK20 curriculum & ICDP care in Bangkok for children ages 1–12. Book a campus visit today.',
+  ogImage: '/images/hero-kids.png',
+  robots: 'index, follow',
+  googleSiteVerification: '',
+  googleAnalyticsId: '',
+  schemaOrgEnabled: true,
+};
+
+export const DEFAULT_SITE_AI_CHAT: SiteAiChatSettings = {
+  enabled: true,
+  mascotName: 'Wilhelm AI Mascot',
+  mascotAvatar: '/images/mascot-wilhelm.webp',
+  welcomeMessage: {
+    th: 'สวัสดีครับ! ผมน้อง Wilhelm มาสคอต AI ของ KF Bangkok 🦒 ถามเรื่องหลักสูตรนอร์เวย์ LK20, เกณฑ์อายุ, อาหารออร์แกนิก หรือนัดเยี่ยมชมโรงเรียนได้เลยครับ!',
+    en: 'Hei! I am Wilhelm, your KF Bangkok AI Mascot 🦒 Ask me about our Norwegian LK20 curriculum, ages 1–12 admissions, organic meals, PM2.5 safety, or booking a campus visit!',
+    no: 'Hei! Jeg er Wilhelm, KF Bangkoks AI-maskot 🦒 Spør meg om norsk LK20-læreplan, opptak for 1–12 år, økologisk mat eller skolebesøk!',
+    zh: '你好！我是 KF Bangkok 的 AI 吉祥物 Wilhelm 🦒 欢迎咨询挪威 LK20 课程、1–12 岁招生、有机餐食、PM2.5 防护或预约校园参观！',
+  },
+};
+
+export const DEFAULT_SITE_CHANNELS: SiteChannelsSettings = {
+  lineOaEnabled: true,
+  lineOaId: '@KFBangkok',
+  lineOaUrl: 'https://line.me/R/ti/p/@KFBangkok',
+  lineChannelAccessToken: '',
+  lineNotifyOnInquiry: false,
+  facebookEnabled: true,
+  facebookPageName: 'KF Bangkok International School',
+  facebookPageId: 'kfbangkok',
+  facebookPageUrl: 'https://www.facebook.com/kfbangkok',
+  facebookMessengerUrl: 'https://m.me/kfbangkok',
+  facebookVerifyToken: 'kf-bangkok-fb-verify-2026',
+};
+
 export interface SiteSettings {
   snowEnabledDefault: boolean;
   show3DKids: boolean;
@@ -65,6 +155,9 @@ export interface SiteSettings {
   contactLine: string;
   contactEmail: string;
   media: SiteMedia;
+  seo: SiteSeoSettings;
+  aiChat: SiteAiChatSettings;
+  channels: SiteChannelsSettings;
 }
 
 const DEFAULT_SETTINGS: SiteSettings = {
@@ -81,6 +174,9 @@ const DEFAULT_SETTINGS: SiteSettings = {
   contactLine: '@KFBangkok',
   contactEmail: 'KFBangkok@nexusfellowship.com',
   media: DEFAULT_SITE_MEDIA,
+  seo: DEFAULT_SITE_SEO,
+  aiChat: DEFAULT_SITE_AI_CHAT,
+  channels: DEFAULT_SITE_CHANNELS,
 };
 
 interface LanguageContextValue {
@@ -133,6 +229,25 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ...DEFAULT_SETTINGS,
           ...data.settings,
           media: { ...DEFAULT_SITE_MEDIA, ...(data.settings.media || {}) },
+          seo: {
+            ...DEFAULT_SITE_SEO,
+            ...(data.settings.seo || {}),
+            keywords: Array.isArray(data.settings.seo?.keywords)
+              ? data.settings.seo.keywords
+              : DEFAULT_SITE_SEO.keywords,
+          },
+          aiChat: {
+            ...DEFAULT_SITE_AI_CHAT,
+            ...(data.settings.aiChat || {}),
+            welcomeMessage: {
+              ...DEFAULT_SITE_AI_CHAT.welcomeMessage,
+              ...(data.settings.aiChat?.welcomeMessage || {}),
+            },
+          },
+          channels: {
+            ...DEFAULT_SITE_CHANNELS,
+            ...(data.settings.channels || {}),
+          },
         });
       }
       setCmsOnline(true);
@@ -158,8 +273,96 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title = currentT.meta.pageTitle;
-  }, [lang, currentT.meta.pageTitle]);
+    const seo = settings.seo || DEFAULT_SITE_SEO;
+    const resolvedTitle = seo.metaTitle?.trim() || currentT.meta.pageTitle;
+    document.title = resolvedTitle;
+
+    const upsertMeta = (attr: 'name' | 'property', key: string, content: string) => {
+      if (!content) return;
+      let el = document.head.querySelector(`meta[${attr}="${key}"]`) as HTMLMetaElement | null;
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', content);
+    };
+
+    upsertMeta('name', 'description', seo.metaDescription || '');
+    upsertMeta('name', 'keywords', (seo.keywords || []).join(', '));
+    upsertMeta('name', 'robots', seo.robots || 'index, follow');
+    upsertMeta('property', 'og:title', seo.ogTitle || resolvedTitle);
+    upsertMeta('property', 'og:description', seo.ogDescription || seo.metaDescription || '');
+    upsertMeta('property', 'og:type', 'website');
+    if (seo.ogImage) {
+      const ogImgUrl = seo.ogImage.startsWith('http')
+        ? seo.ogImage
+        : `${window.location.origin}${seo.ogImage}`;
+      upsertMeta('property', 'og:image', ogImgUrl);
+    }
+    if (seo.googleSiteVerification) {
+      upsertMeta('name', 'google-site-verification', seo.googleSiteVerification);
+    }
+
+    if (seo.canonicalUrl) {
+      let linkEl = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+      if (!linkEl) {
+        linkEl = document.createElement('link');
+        linkEl.rel = 'canonical';
+        document.head.appendChild(linkEl);
+      }
+      linkEl.href = seo.canonicalUrl;
+    }
+
+    const ldId = 'kf-bangkok-jsonld';
+    const existingLd = document.getElementById(ldId);
+    if (seo.schemaOrgEnabled) {
+      const ldScript = (existingLd as HTMLScriptElement | null) || document.createElement('script');
+      ldScript.id = ldId;
+      ldScript.type = 'application/ld+json';
+      const siteUrl = seo.canonicalUrl || window.location.origin;
+      ldScript.textContent = JSON.stringify({
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'School',
+            '@id': `${siteUrl}#school`,
+            name: 'KF Bangkok International School',
+            description: seo.metaDescription,
+            url: siteUrl,
+            telephone: settings.contactPhone,
+            email: settings.contactEmail,
+            sameAs: [
+              settings.channels?.facebookPageUrl,
+              settings.channels?.lineOaUrl,
+            ].filter(Boolean),
+          },
+          {
+            '@type': 'WebSite',
+            '@id': `${siteUrl}#website`,
+            url: siteUrl,
+            name: resolvedTitle,
+            inLanguage: ['en', 'zh', 'th', 'no'],
+          },
+          {
+            '@type': 'BreadcrumbList',
+            '@id': `${siteUrl}#breadcrumb`,
+            itemListElement: [
+              {
+                '@type': 'ListItem',
+                position: 1,
+                name: 'Home',
+                item: siteUrl,
+              },
+            ],
+          },
+        ],
+      });
+      if (!existingLd) document.head.appendChild(ldScript);
+    } else if (existingLd) {
+      existingLd.remove();
+    }
+  }, [lang, currentT.meta.pageTitle, settings.seo, settings.contactPhone, settings.contactEmail, settings.channels]);
 
   return (
     <LanguageContext.Provider

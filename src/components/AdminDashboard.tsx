@@ -18,6 +18,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageCircle,
   Play,
   Plus,
   RefreshCw,
@@ -37,13 +38,24 @@ import { useLanguage, SiteSettings, SiteMedia, DEFAULT_SITE_MEDIA } from '../i18
 import { Language } from '../i18n/translations';
 import { adminUiCopy } from '../i18n/adminUiTranslations';
 import { CmsVisualEditor } from './CmsVisualEditor';
+import { AdminChannelsPanel, AdminSeoPanel } from './AdminSeoAndChannelsPanel';
 
 interface AdminDashboardProps {
   open: boolean;
   onClose: () => void;
 }
 
-type DashboardView = 'overview' | 'content' | 'media' | 'settings' | 'members' | 'inquiries' | 'mcp' | 'guide';
+type DashboardView =
+  | 'overview'
+  | 'content'
+  | 'media'
+  | 'seo'
+  | 'channels'
+  | 'settings'
+  | 'members'
+  | 'inquiries'
+  | 'mcp'
+  | 'guide';
 
 interface InquiryRow {
   id: number;
@@ -600,6 +612,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
     { id: 'overview', label: ui.nav.overview, icon: LayoutDashboard },
     { id: 'content', label: ui.nav.content, icon: FileEdit },
     { id: 'media', label: uiLang === 'th' ? 'รูปภาพ & ไอคอน' : uiLang === 'zh' ? '图片与图标' : uiLang === 'no' ? 'Bilder & Ikoner' : 'Media & Icons', icon: ImageIcon },
+    { id: 'seo', label: uiLang === 'th' ? 'SEO & คีย์เวิร์ด' : uiLang === 'zh' ? 'SEO 与关键词' : uiLang === 'no' ? 'SEO & Nøkkelord' : 'SEO & Keywords', icon: Search },
+    { id: 'channels', label: uiLang === 'th' ? 'AI แชต / LINE / FB' : uiLang === 'zh' ? 'AI 聊天 / LINE / FB' : uiLang === 'no' ? 'AI Chat / LINE / FB' : 'AI Chat, LINE & FB', icon: MessageCircle },
     { id: 'settings', label: ui.nav.settings, icon: Settings },
     { id: 'members', label: ui.nav.members, icon: Users, badge: members.length },
     { id: 'inquiries', label: ui.nav.inquiries, icon: ClipboardList, badge: inquiryStats.new || undefined },
@@ -1792,6 +1806,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                 )}
               </div>
             </div>
+          )}
+
+          {/* ================= SEO & KEYWORDS OPTIMIZER ================= */}
+          {view === 'seo' && (
+            <AdminSeoPanel
+              draftSettings={draftSettings}
+              setDraftSettings={setDraftSettings}
+              onSave={handleSaveSettings}
+              uiLang={uiLang}
+            />
+          )}
+
+          {/* ================= AI CHAT, LINE OA & FACEBOOK PAGE ================= */}
+          {view === 'channels' && (
+            <AdminChannelsPanel
+              draftSettings={draftSettings}
+              setDraftSettings={setDraftSettings}
+              onSave={handleSaveSettings}
+              token={token}
+              uiLang={uiLang}
+            />
           )}
 
           {/* ================= USER GUIDE (สอนการใช้งาน) ================= */}
