@@ -157,10 +157,10 @@ export const MemberPortalModal: React.FC<MemberPortalModalProps> = ({
     {
       target: 'account' as const,
       title: pick(
-        'ขั้นที่ 1/4 — ยินดีต้อนรับสู่พื้นที่สมาชิก KF Bangkok',
-        'Step 1/4 — Welcome to Your Member Portal',
-        'Steg 1/4 — Velkommen til Medlemsportalen',
-        '第 1/4 步 — 欢迎来到 KF Bangkok 会员中心'
+        'ขั้นที่ 1/5 — ยินดีต้อนรับสู่พื้นที่สมาชิก KF Bangkok',
+        'Step 1/5 — Welcome to Your Member Portal',
+        'Steg 1/5 — Velkommen til Medlemsportalen',
+        '第 1/5 步 — 欢迎来到 KF Bangkok 会员中心'
       ),
       desc: pick(
         'ที่นี่คือศูนย์รวมข้อมูลสำหรับผู้ปกครอง คุณสามารถดูสิทธิ์บัญชี (Parent / Teacher / Admin) และเข้าถึงระบบจัดการได้จากแถบด้านบนนี้',
@@ -172,10 +172,10 @@ export const MemberPortalModal: React.FC<MemberPortalModalProps> = ({
     {
       target: 'profile' as const,
       title: pick(
-        'ขั้นที่ 2/4 — กรอกข้อมูลผู้ปกครองและบุตรหลาน',
-        'Step 2/4 — Complete Parent & Child Profile',
-        'Steg 2/4 — Fyll ut foreldre- og barneprofil',
-        '第 2/4 步 — 完善家长与孩子资料'
+        'ขั้นที่ 2/5 — กรอกข้อมูลผู้ปกครองและบุตรหลาน',
+        'Step 2/5 — Complete Parent & Child Profile',
+        'Steg 2/5 — Fyll ut foreldre- og barneprofil',
+        '第 2/5 步 — 完善家长与孩子资料'
       ),
       desc: pick(
         'บันทึกเบอร์โทร / LINE ชื่อเล่นน้อง และระดับชั้นที่สนใจ ระบบจะช่วยกรอกข้อมูลให้อัตโนมัติเมื่อคุณนัดเยี่ยมชมโรงเรียน',
@@ -187,25 +187,40 @@ export const MemberPortalModal: React.FC<MemberPortalModalProps> = ({
     {
       target: 'inquiries' as const,
       title: pick(
-        'ขั้นที่ 3/4 — ติดตามสถานะการนัดเยี่ยมชมแบบเรียลไทม์',
-        'Step 3/4 — Real-Time Campus Visit Tracker',
-        'Steg 3/4 — Følg status på skolebesøk i sanntid',
-        '第 3/4 步 — 实时追踪校园参观进度'
+        'ขั้นที่ 3/5 — ส่งตรงถึง Admissions Inbox Mail & ติดตามสถานะสด',
+        'Step 3/5 — Instant Inbox Mail Delivery & Live Status Tracker',
+        'Steg 3/5 — Direkte til Innboks og sanntidssporing',
+        '第 3/5 步 — 直达招生收件箱与实时进度追踪'
       ),
       desc: pick(
-        'ทุกคำขอนัดเยี่ยมชมหรือสอบถามจะแสดงที่นี่ พร้อมอัปเดตสถานะ (New → Contacted → Scheduled → Enrolled) และข้อความตอบกลับจากทีมรับสมัคร',
-        'Every campus visit request appears here with live status updates (New → Contacted → Scheduled → Enrolled) and personalized notes from our admissions team.',
-        'Alle forespørsler om skolebesøk vises her med oppdatert status (Ny → Kontaktet → Planlagt → Innmeldt) og meldinger fra opptaksteamet.',
-        '您的每次校园参观预约都会显示在这里，并实时更新状态（新提交 → 已联系 → 已预约 → 已入学）及招生老师备注。'
+        'ทุกคำขอนัดเยี่ยมชมจะถูกส่งตรงเข้า Admissions Inbox Mail พร้อมหมายเลขอ้างอิง (#ID) และแสดงสถานะสด (New → Contacted → Scheduled → Enrolled) พร้อมข้อความตอบกลับจากทีมรับสมัคร',
+        'Every campus visit inquiry is delivered straight to our Admissions Inbox Mail with a tracking #ID, live status updates (New → Contacted → Scheduled → Enrolled), and direct admissions replies.',
+        'Alle forespørsler leveres direkte til vår innboks med sporingsnummer og oppdatert status i sanntid.',
+        '每次校园参观预约都会直达招生收件箱并生成编号（#ID），实时更新状态并显示招生老师的回复。'
+      ),
+    },
+    {
+      target: 'aichat' as const,
+      title: pick(
+        'ขั้นที่ 4/5 — แชตกับน้อง Wilhelm AI มุมขวาล่าง, LINE OA & Facebook',
+        'Step 4/5 — Ask Wilhelm AI Mascot, LINE OA & Facebook Messenger',
+        'Steg 4/5 — Chat med Wilhelm AI, LINE OA & Facebook',
+        '第 4/5 步 — 右下角 Wilhelm AI 吉祥物、LINE OA 与 Facebook'
+      ),
+      desc: pick(
+        'มีคำถามด่วน? กดไอคอนน้องมาสคอต Wilhelm AI ที่มุมขวาล่างเพื่อสอบถามหลักสูตรนอร์เวย์ LK20, อาหารออร์แกนิก & PM2.5 ได้ตลอด 24 ชม. หรือกดเชื่อมต่อไปคุยกับเจ้าหน้าที่ผ่าน LINE OA และ Facebook ได้ในคลิกเดียว!',
+        'Have a quick question? Click the floating Wilhelm AI Mascot at the bottom-right corner anytime for 4-language answers on LK20, organic meals & PM2.5 safety — or jump straight into LINE OA or Facebook Messenger in 1 click!',
+        'Har du spørsmål? Klikk på Wilhelm AI nederst til høyre for svar på 4 språk, eller koble direkte til LINE OA og Facebook!',
+        '有疑问？随时点击右下角 Wilhelm AI 吉祥物图标咨询 4 语言学校信息，或一键转接 LINE OA 与 Facebook 人工客服！'
       ),
     },
     {
       target: 'ready' as const,
       title: pick(
-        'ขั้นที่ 4/4 — พร้อมเริ่มต้นกับ KF Familien แล้ว!',
-        'Step 4/4 — Ready to Explore KF Bangkok!',
-        'Steg 4/4 — Klar til å utforske KF Bangkok!',
-        '第 4/4 步 — 开启您的 KF Bangkok 之旅！'
+        'ขั้นที่ 5/5 — พร้อมเริ่มต้นกับ KF Familien แล้ว!',
+        'Step 5/5 — Ready to Explore KF Bangkok!',
+        'Steg 5/5 — Klar til å utforske KF Bangkok!',
+        '第 5/5 步 — 开启您的 KF Bangkok 之旅！'
       ),
       desc: pick(
         'คุณพร้อมใช้งานแล้ว! สามารถกดปุ่มด้านล่างเพื่อไปที่ฟอร์มนัดเยี่ยมชมโรงเรียน หรือกดเสร็จสิ้นเพื่อปิดทัวร์นี้ได้ทันที',
@@ -259,10 +274,10 @@ export const MemberPortalModal: React.FC<MemberPortalModalProps> = ({
       id: 'tour',
       done: memberTourDone,
       label: pick(
-        'ชมทัวร์แนะนำการใช้งานสมาชิก (4 ขั้น)',
-        'Complete the 4-Step Member Tour',
-        'Fullfør 4-stegs medlemstur',
-        '完成 4 步会员互动导览'
+        'ชมทัวร์แนะนำการใช้งานสมาชิก (5 ขั้น)',
+        'Complete the 5-Step Member Tour',
+        'Fullfør 5-stegs medlemstur',
+        '完成 5 步会员互动导览'
       ),
       actionLabel: pick('เริ่มทัวร์', 'Start Tour', 'Start tur', '开始导览'),
       onAction: () => setMemberTourStep(0),

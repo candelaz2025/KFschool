@@ -158,6 +158,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
   };
 
   useEffect(() => {
+    if (view === 'inbox') markAdminOnboardingDone('inbox');
+    if (view === 'lineoa') markAdminOnboardingDone('lineoa');
+    if (view === 'seo') markAdminOnboardingDone('seo');
+    if (view === 'channels') markAdminOnboardingDone('channels');
     if (view === 'content') markAdminOnboardingDone('content');
     if (view === 'media') markAdminOnboardingDone('media');
     if (view === 'mcp') markAdminOnboardingDone('mcp');
@@ -469,25 +473,55 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
     {
       view: 'overview',
       title: {
-        en: 'Step 1/7 — Overview & Admissions Pipeline',
-        th: 'ขั้นที่ 1/7 — หน้าภาพรวมและสถิติผู้สมัคร',
-        zh: '第 1/7 步 — 数据概览与招生漏斗',
-        no: 'Steg 1/7 — Oversikt og opptaksløp',
+        en: 'Step 1/10 — Overview & Admissions Pipeline',
+        th: 'ขั้นที่ 1/10 — หน้าภาพรวมและสถิติผู้สมัคร',
+        zh: '第 1/10 步 — 数据概览与招生漏斗',
+        no: 'Steg 1/10 — Oversikt og opptaksløp',
       },
       desc: {
-        en: 'Monitor total members, new campus tour inquiries, active languages, and MCP status in real time.',
-        th: 'ดูภาพรวมสมาชิก คิวนัดเยี่ยมชมใหม่ 4 ภาษา และสถานะ MCP Server ได้ทันทีจากหน้านี้',
-        zh: '实时查看会员总数、新预约参观、4 种语言及 MCP 服务器在线状态。',
-        no: 'Overvåk medlemmer, nye besøksforespørsler, språk og MCP-status i sanntid.',
+        en: 'Monitor total members, new campus tour inquiries, active display languages, and MCP Server status in real time.',
+        th: 'ดูภาพรวมสมาชิก คิวนัดเยี่ยมชมใหม่ จำนวนภาษาที่เปิดแสดงผล และสถานะ MCP Server ได้ทันทีจากหน้านี้',
+        zh: '实时查看会员总数、新预约参观、前台已启用语言数及 MCP 服务器在线状态。',
+        no: 'Overvåk medlemmer, nye besøksforespørsler, aktive språk og MCP-status i sanntid.',
+      },
+    },
+    {
+      view: 'inbox',
+      title: {
+        en: 'Step 2/10 — Inbox Mail (Auto-Delivery from Campus Tour Form)',
+        th: 'ขั้นที่ 2/10 — Inbox Mail กล่องจดหมายอัตโนมัติ',
+        zh: '第 2/10 步 — 收件箱 (Inbox Mail) 自动接收预约邮件',
+        no: 'Steg 2/10 — Innboks (Automatisk e-post fra besøksskjema)',
+      },
+      desc: {
+        en: 'Every "Book a Campus Tour / Inquiry" submission arrives here automatically. Reply in 1 click using 4-language templates (syncs inquiry status) or connect Resend API for real email delivery.',
+        th: 'ทุกครั้งที่ผู้ปกครองกรอกฟอร์มนัดเยี่ยมชม อีเมลจะเด้งเข้าที่นี่ทันที กดตอบกลับด้วยเทมเพลต 4 ภาษา (ซิงก์สถานะอัตโนมัติ) หรือใส่ Resend API Key เพื่อส่งอีเมลจริง',
+        zh: '家长每次提交预约表单都会自动进入此收件箱，支持 4 语言快捷回复模板并自动同步状态，可对接 Resend API 发送真实邮件。',
+        no: 'Alle skolebesøk-skjemaer leveres hit automatisk med hurtigsvar og valgfri Resend API-videresending.',
+      },
+    },
+    {
+      view: 'lineoa',
+      title: {
+        en: 'Step 3/10 — Full LINE OA Suite (7 Real Messaging API v2 Tools)',
+        th: 'ขั้นที่ 3/10 — ระบบ LINE OA ครบวงจร (7 แท็บเชื่อมต่อจริง)',
+        zh: '第 3/10 步 — 完整 LINE OA 套件（7 大真实 API 功能）',
+        no: 'Steg 3/10 — Komplett LINE OA-suite (7 ekte API-verktøy)',
+      },
+      desc: {
+        en: 'Connect your real LINE Channel Access Token & Secret to unlock Live Chat, Broadcast (Text/Image/Flex), Keyword Auto-Reply ({ชื่อลูกค้า}), Flex Message Studio, 6-Zone Rich Menu publisher, and Multi-LLM AI Bots (OpenAI, Gemini, Claude, Grok).',
+        th: 'ต่อ LINE Channel Access Token จริงเพื่อใช้งานครบทั้ง 7 แท็บ: แชตสด, บรอดแคสต์, คีย์เวิร์ดตอบกลับ ({ชื่อลูกค้า}), Flex Studio, Rich Menu 6 ช่อง (2500×1686) และ AI Bots (OpenAI/Gemini/Claude/Grok)',
+        zh: '接入真实 LINE Token，解锁实时聊天、群发广播、关键词自动回复、Flex 卡片工坊、6 格 Rich Menu 真实发布及多模型 AI 机器人。',
+        no: 'Koble til ekte LINE Token for Live Chat, kringkasting, nøkkelord, Flex Studio, Rich Menu og AI-boter.',
       },
     },
     {
       view: 'content',
       title: {
-        en: 'Step 2/7 — 4-Language Visual Content Editor',
-        th: 'ขั้นที่ 2/7 — แก้ไขข้อความหน้าเว็บ 4 ภาษา',
-        zh: '第 2/7 步 — 4 种语言网页文案编辑',
-        no: 'Steg 2/7 — Rediger innhold på 4 språk',
+        en: 'Step 4/10 — 4-Language Visual Content Editor',
+        th: 'ขั้นที่ 4/10 — แก้ไขข้อความหน้าเว็บ 4 ภาษา',
+        zh: '第 4/10 步 — 4 种语言网页文案编辑',
+        no: 'Steg 4/10 — Rediger innhold på 4 språk',
       },
       desc: {
         en: 'Select EN / 中文 / TH / NO and pick any of the 14 sections to update headlines, curriculum, or calendar with a user-friendly form.',
@@ -499,10 +533,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
     {
       view: 'media',
       title: {
-        en: 'Step 3/7 — Media & Icons Studio',
-        th: 'ขั้นที่ 3/7 — ปรับรูปภาพและไอคอนทุกส่วนบนเว็บ',
-        zh: '第 3/7 步 — 全站图片与图标管理',
-        no: 'Steg 3/7 — Bilder og ikoner på hele nettsiden',
+        en: 'Step 5/10 — Media & Icons Studio (22 Slots)',
+        th: 'ขั้นที่ 5/10 — ปรับรูปภาพและไอคอนทุกส่วนบนเว็บ (22 จุด)',
+        zh: '第 5/10 步 — 全站图片与图标管理（22 个槽位）',
+        no: 'Steg 5/10 — Bilder og ikoner på hele nettsiden',
       },
       desc: {
         en: 'Upload new logos, Hero photos, mascots, campus maps, or custom Core Value icons directly from your computer or paste any image URL.',
@@ -512,57 +546,72 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
       },
     },
     {
-      view: 'settings',
+      view: 'seo',
       title: {
-        en: 'Step 4/7 — Effects & Top Announcement Bar',
-        th: 'ขั้นที่ 4/7 — ตั้งค่า Snow, เด็ก 3D และแถบประกาศ',
-        zh: '第 4/7 步 — 特效开关与顶部公告栏',
-        no: 'Steg 4/7 — Snø, 3D-barn og toppbanner',
+        en: 'Step 6/10 — SEO & Keyword Optimizer',
+        th: 'ขั้นที่ 6/10 — ตัวช่วยปรับแต่ง SEO & คีย์เวิร์ด',
+        zh: '第 6/10 步 — SEO 与关键词优化助手',
+        no: 'Steg 6/10 — SEO og nøkkelordoptimalisering',
       },
       desc: {
-        en: 'Toggle Snowfall, 3D Kids Playground, and update the 4-language top announcement banner.',
-        th: 'เปิด-ปิดเอฟเฟกต์หิมะ สนามเด็กเล่น 3D และแก้ข้อความแถบประกาศด้านบนทั้ง 4 ภาษา',
-        zh: '一键开关雪花和 3D 儿童场景，并配置 4 种语言的顶部欢迎公告。',
-        no: 'Slå av/på snøfall, 3D-lekeplass og oppdater kunngjøringsbanneret.',
+        en: 'Check your live SEO Score (0–100), preview Google SERP results, add 4-language target keywords in 1 click, and auto-inject Schema.org JSON-LD into <head>.',
+        th: 'ดูคะแนน SEO สด (0–100) ตัวอย่างการแสดงผลบน Google เพิ่มคีย์เวิร์ด 4 ภาษาในคลิกเดียว พร้อมสร้าง Schema.org JSON-LD ลง <head> อัตโนมัติ',
+        zh: '实时查看 SEO 评分与 Google 搜索预览，一键添加 4 语言目标关键词并自动注入 Schema.org JSON-LD。',
+        no: 'Se sanntids SEO-poeng, Google-forhåndsvisning, nøkkelord og automatisk Schema.org JSON-LD.',
       },
     },
     {
-      view: 'members',
+      view: 'channels',
       title: {
-        en: 'Step 5/7 — Member & Role Management',
-        th: 'ขั้นที่ 5/7 — จัดการสมาชิกและสิทธิ์การใช้งาน',
-        zh: '第 5/7 步 — 会员与角色权限管理',
-        no: 'Steg 5/7 — Medlemmer og roller',
+        en: 'Step 7/10 — AI Floating Mascot Chat, LINE OA & Facebook Page',
+        th: 'ขั้นที่ 7/10 — ตั้งค่า AI Mascot แชตมุมขวาล่าง, LINE OA & Facebook',
+        zh: '第 7/10 步 — 右下角 AI 吉祥物聊天、LINE OA 与 Facebook',
+        no: 'Steg 7/10 — AI-maskotchat, LINE OA og Facebook',
       },
       desc: {
-        en: 'Search parents, teachers, and admins, create new accounts, or update user roles.',
-        th: 'ค้นหา เพิ่มบัญชีครู/ผู้ปกครอง และปรับสิทธิ์การใช้งาน (parent / teacher / admin)',
-        zh: '搜索家长、教师与管理员，创建新账号或调整角色权限。',
-        no: 'Søk etter brukere, opprett nye kontoer og endre roller.',
+        en: 'Customize the bottom-right Wilhelm AI Mascot avatar & 4-language greeting, and configure LINE OA / Facebook Messenger links and webhook tests.',
+        th: 'ปรับแต่งน้อง Wilhelm AI มาสคอตมุมขวาล่าง เปลี่ยนรูป/ข้อความต้อนรับ 4 ภาษา และเชื่อมลิงก์ LINE OA กับ Facebook Page',
+        zh: '自定义右下角 Wilhelm AI 吉祥物头像与 4 语言欢迎语，并配置 LINE OA 与 Facebook 主页链接。',
+        no: 'Tilpass Wilhelm AI-maskoten nederst til høyre samt LINE OA- og Facebook-lenker.',
+      },
+    },
+    {
+      view: 'settings',
+      title: {
+        en: 'Step 8/10 — Website Display Languages (ON/OFF), Effects & Banner',
+        th: 'ขั้นที่ 8/10 — เปิด/ปิด ภาษาหน้าเว็บ, Snow, เด็ก 3D และแถบประกาศ',
+        zh: '第 8/10 步 — 前台语言开关、特效与顶部公告栏',
+        no: 'Steg 8/10 — Språkvalg (PÅ/AV), snø, 3D-barn og banner',
+      },
+      desc: {
+        en: 'Toggle ON/OFF which languages (EN / 中文 / TH / NO) appear on the public website, plus Snowfall, 3D Kids Playground, and the 4-language top banner.',
+        th: 'เปิด-ปิดภาษา (EN / 中文 / TH / NO) ที่แสดงบนหน้าเว็บจริง พร้อมเปิด-ปิดเอฟเฟกต์หิมะ เด็ก 3D และแถบประกาศ 4 ภาษา',
+        zh: '一键控制前台显示哪些语言（EN / 中文 / TH / NO），以及雪花特效、3D 场景与顶部公告栏。',
+        no: 'Slå av/på hvilke språk som vises på nettsiden, samt snøfall, 3D-barn og toppbanner.',
       },
     },
     {
       view: 'inquiries',
       title: {
-        en: 'Step 6/7 — Campus Visit Inquiries',
-        th: 'ขั้นที่ 6/7 — ติดตามคิวนัดเยี่ยมชมโรงเรียน',
-        zh: '第 6/7 步 — 校园参观预约跟进',
-        no: 'Steg 6/7 — Skolebesøk og forespørsler',
+        en: 'Step 9/10 — Campus Visit Inquiries & Member Roles',
+        th: 'ขั้นที่ 9/10 — ติดตามคิวนัดเยี่ยมชมและจัดการสมาชิก',
+        zh: '第 9/10 步 — 校园参观预约跟进与会员管理',
+        no: 'Steg 9/10 — Skolebesøk og medlemmer',
       },
       desc: {
-        en: 'Track every parent inquiry from New → Contacted → Scheduled → Enrolled and save internal notes.',
-        th: 'อัปเดตสถานะผู้ปกครองตั้งแต่ New → Contacted → Scheduled → Enrolled พร้อมบันทึกโน้ตช่วยจำ',
-        zh: '追踪家长预约状态（新提交 → 已联系 → 已预约 → 已入学）并记录备注。',
-        no: 'Følg opp forespørsler fra Ny til Innmeldt og legg inn interne notater.',
+        en: 'Track every parent inquiry from New → Contacted → Scheduled → Enrolled (synced with Inbox Mail replies) and manage parent/teacher/admin roles.',
+        th: 'อัปเดตสถานะผู้ปกครองตั้งแต่ New → Contacted → Scheduled → Enrolled (ซิงก์กับ Inbox Mail) และจัดการสิทธิ์สมาชิก',
+        zh: '追踪家长预约状态（与收件箱回复自动同步），并在会员页管理家长、教师与管理员权限。',
+        no: 'Følg opp forespørsler fra Ny til Innmeldt (synkronisert med Innboks) og administrer roller.',
       },
     },
     {
       view: 'mcp',
       title: {
-        en: 'Step 7/7 — AI Automation via MCP Server',
-        th: 'ขั้นที่ 7/7 — สั่งงานด้วย AI ผ่าน MCP Server',
-        zh: '第 7/7 步 — 通过 MCP 连接 AI 助手',
-        no: 'Steg 7/7 — AI-automatisering via MCP',
+        en: 'Step 10/10 — AI Automation via MCP Server',
+        th: 'ขั้นที่ 10/10 — สั่งงานด้วย AI ผ่าน MCP Server',
+        zh: '第 10/10 步 — 通过 MCP 连接 AI 助手',
+        no: 'Steg 10/10 — AI-automatisering via MCP',
       },
       desc: {
         en: 'Copy the MCP config for Antigravity or Claude Desktop and test all 8 MCP tools live right here!',
@@ -853,25 +902,49 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                     onAction: undefined as (() => void) | undefined,
                   },
                   {
-                    id: 'content',
-                    done: adminOnboardingSteps.includes('content'),
+                    id: 'inbox',
+                    done: adminOnboardingSteps.includes('inbox'),
                     label: pickUi(
-                      'ทดลองแก้ไขเนื้อหา 4 ภาษา (Visual CMS)',
-                      'Explore 4-Language Visual Content Editor',
-                      'Utforsk 4-språks innholdsredigering',
-                      '体验 4 语言可视化内容编辑'
+                      'ตรวจ Inbox Mail จากฟอร์มนัดเยี่ยมชม',
+                      'Check Inbox Mail & Quick Replies',
+                      'Sjekk Innboks og hurtigsvar',
+                      '查看收件箱 (Inbox Mail) 与快捷回复'
                     ),
-                    actionLabel: pickUi('เปิดหน้าแก้ไข →', 'Open Editor →', 'Åpne →', '前往编辑 →'),
-                    onAction: () => setView('content'),
+                    actionLabel: pickUi('เปิด Inbox →', 'Open Inbox →', 'Åpne Innboks →', '打开收件箱 →'),
+                    onAction: () => setView('inbox'),
+                  },
+                  {
+                    id: 'lineoa',
+                    done: adminOnboardingSteps.includes('lineoa'),
+                    label: pickUi(
+                      'เชื่อมต่อ LINE OA Suite 7 ระบบจริง',
+                      'Explore 7-Tab LINE OA Suite',
+                      'Utforsk LINE OA-suite',
+                      '配置 7 合 1 LINE OA 真实套件'
+                    ),
+                    actionLabel: pickUi('เปิด LINE OA →', 'Open LINE OA →', 'Åpne LINE OA →', '打开 LINE OA →'),
+                    onAction: () => setView('lineoa'),
+                  },
+                  {
+                    id: 'seo',
+                    done: adminOnboardingSteps.includes('seo'),
+                    label: pickUi(
+                      'ปรับแต่ง SEO & คีย์เวิร์ด + ภาษาหน้าเว็บ',
+                      'Optimize SEO, Keywords & Languages',
+                      'Optimaliser SEO og språk',
+                      '优化 SEO 关键词与前台语言开关'
+                    ),
+                    actionLabel: pickUi('เปิด SEO →', 'Open SEO →', 'Åpne SEO →', '打开 SEO →'),
+                    onAction: () => setView('seo'),
                   },
                   {
                     id: 'media',
                     done: adminOnboardingSteps.includes('media'),
                     label: pickUi(
-                      'ปรับแต่งรูปภาพและไอคอน (Media Studio)',
-                      'Customize Images & Icons (Media Studio)',
-                      'Tilpass bilder og ikoner',
-                      '自定义网站图片与图标'
+                      'ปรับแต่งรูปภาพ ไอคอน & AI Mascot Chat',
+                      'Customize Media, Icons & AI Mascot',
+                      'Tilpass bilder og AI-maskot',
+                      '自定义图片图标与 AI 吉祥物聊天'
                     ),
                     actionLabel: pickUi('เปิด Media →', 'Open Media →', 'Åpne Media →', '打开媒体库 →'),
                     onAction: () => setView('media'),
@@ -880,12 +953,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                     id: 'walkthrough',
                     done: adminOnboardingSteps.includes('walkthrough'),
                     label: pickUi(
-                      'ชมทัวร์สอนใช้งานแบบ Interactive (7 ขั้น)',
-                      'Complete the 7-Step Interactive Walkthrough',
-                      'Fullfør 7-stegs interaktiv guide',
-                      '完成 7 步互动导览教程'
+                      'ชมทัวร์สอนใช้งานล่าสุด (10 ขั้น)',
+                      'Complete the 10-Step Walkthrough',
+                      'Fullfør 10-stegs interaktiv guide',
+                      '完成最新 10 步互动导览教程'
                     ),
-                    actionLabel: pickUi('เริ่มทัวร์ 7 ขั้น', 'Start Tour', 'Start guide', '开始导览'),
+                    actionLabel: pickUi('เริ่มทัวร์ 10 ขั้น', 'Start 10-Step', 'Start guide', '开始 10 步导览'),
                     onAction: () => {
                       setView('overview');
                       setWalkthroughStep(0);
@@ -920,7 +993,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                           className="inline-flex items-center gap-1 bg-[#FAA819] hover:bg-[#e5960b] text-white text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer"
                         >
                           <Play className="w-3 h-3" />
-                          <span>{pickUi('เริ่มทัวร์ 7 ขั้น', 'Start Walkthrough', 'Start guide', '开始 7 步导览')}</span>
+                          <span>{pickUi('เริ่มทัวร์ 10 ขั้น', 'Start 10-Step Tour', 'Start guide', '开始 10 步导览')}</span>
                         </button>
                         <button
                           type="button"
@@ -966,10 +1039,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                                 '太棒了！您已完成所有管理员入门步骤 🎉'
                               )
                             : pickUi(
-                                `ความคืบหน้า: ทำไปแล้ว ${doneCount} จาก ${adminTasks.length} ขั้นตอน (${pct}%) — หรือกดเริ่มทัวร์ 7 ขั้นเพื่อดูทุกฟีเจอร์แบบทีละขั้น`,
-                                `Progress: ${doneCount} of ${adminTasks.length} steps completed (${pct}%) — or launch the 7-Step Interactive Walkthrough.`,
-                                `Fremdrift: ${doneCount} av ${adminTasks.length} steg fullført (${pct}%) — eller start 7-stegs guiden.`,
-                                `当前进度：已完成 ${doneCount} / ${adminTasks.length} 步 (${pct}%) — 或点击启动 7 步互动导览。`
+                                `ความคืบหน้า: ทำไปแล้ว ${doneCount} จาก ${adminTasks.length} ขั้นตอน (${pct}%) — หรือกดเริ่มทัวร์ 10 ขั้นเพื่อดูฟีเจอร์ล่าสุดทั้งหมดแบบทีละขั้น`,
+                                `Progress: ${doneCount} of ${adminTasks.length} steps completed (${pct}%) — or launch the updated 10-Step Interactive Walkthrough.`,
+                                `Fremdrift: ${doneCount} av ${adminTasks.length} steg fullført (${pct}%) — eller start 10-stegs guiden.`,
+                                `当前进度：已完成 ${doneCount} / ${adminTasks.length} 步 (${pct}%) — 或点击启动最新 10 步互动导览。`
                               )}
                         </p>
                       </div>
@@ -985,10 +1058,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                           <Play className="w-4 h-4" />
                           <span>
                             {pickUi(
-                              'เริ่มทัวร์สอนใช้งาน (7 ขั้น)',
-                              'Start 7-Step Walkthrough',
-                              'Start 7-stegs guide',
-                              '启动 7 步互动导览'
+                              'เริ่มทัวร์สอนใช้งาน (10 ขั้น)',
+                              'Start 10-Step Walkthrough',
+                              'Start 10-stegs guide',
+                              '启动 10 步互动导览'
                             )}
                           </span>
                         </button>
@@ -1010,8 +1083,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                       />
                     </div>
 
-                    {/* 4 Interactive Onboarding Milestones */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                    {/* 6 Interactive Onboarding Milestones */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                       {adminTasks.map((task) => (
                         <div
                           key={task.id}
@@ -1991,7 +2064,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
                   className="shrink-0 inline-flex items-center gap-2 bg-[#FAA819] hover:bg-[#e5960b] text-white font-bold text-sm px-5 py-3 rounded-2xl shadow-lg cursor-pointer"
                 >
                   <Play className="w-4 h-4" />
-                  <span>{uiLang === 'th' ? 'เริ่มทัวร์สอนใช้งาน (7 ขั้น)' : 'Start Interactive Walkthrough'}</span>
+                  <span>{uiLang === 'th' ? 'เริ่มทัวร์สอนใช้งาน (10 ขั้น)' : 'Start 10-Step Walkthrough'}</span>
                 </button>
               </div>
 
