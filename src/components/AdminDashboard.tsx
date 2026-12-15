@@ -42,6 +42,7 @@ import { AdminChannelsPanel, AdminSeoPanel } from './AdminSeoAndChannelsPanel';
 import { AdminInboxPanel, InboxMailItem } from './AdminInboxPanel';
 import { AdminLineOaPanel } from './AdminLineOaPanel';
 import { AdminUserGuideAndFaq } from './AdminUserGuideAndFaq';
+import { AdminTeamPanel } from './AdminTeamPanel';
 import { AdminMcpPanel } from './AdminMcpPanel';
 
 interface AdminDashboardProps {
@@ -58,6 +59,7 @@ type DashboardView =
   | 'seo'
   | 'channels'
   | 'settings'
+  | 'team'
   | 'members'
   | 'inquiries'
   | 'mcp'
@@ -633,6 +635,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
     { id: 'inbox', label: uiLang === 'th' ? 'Inbox Mail (กล่องจดหมาย)' : uiLang === 'zh' ? '收件箱 (Inbox Mail)' : uiLang === 'no' ? 'Innboks (Mail)' : 'Inbox Mail', icon: Mail, badge: unreadInboxCount || undefined },
     { id: 'lineoa', label: uiLang === 'th' ? 'LINE OA แชต & จัดการ' : uiLang === 'zh' ? 'LINE OA 聊天与管理' : uiLang === 'no' ? 'LINE OA Chat & Admin' : 'LINE OA Chat & Manager', icon: MessageCircle },
     { id: 'content', label: ui.nav.content, icon: FileEdit },
+    { id: 'team', label: {th:'ครูและทีมงาน',en:'Teachers & staff',zh:'教师及员工',no:'Lærere og ansatte'}[uiLang], icon: Users },
     { id: 'media', label: uiLang === 'th' ? 'รูปภาพ & ไอคอน' : uiLang === 'zh' ? '图片与图标' : uiLang === 'no' ? 'Bilder & Ikoner' : 'Media & Icons', icon: ImageIcon },
     { id: 'seo', label: uiLang === 'th' ? 'SEO & คีย์เวิร์ด' : uiLang === 'zh' ? 'SEO 与关键词' : uiLang === 'no' ? 'SEO & Nøkkelord' : 'SEO & Keywords', icon: Search },
     { id: 'channels', label: uiLang === 'th' ? 'AI แชต / LINE / FB' : uiLang === 'zh' ? 'AI 聊天 / LINE / FB' : uiLang === 'no' ? 'AI Chat / LINE / FB' : 'AI Chat, LINE & FB', icon: MessageCircle },
@@ -1634,6 +1637,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
           )}
 
           {/* ================= MEMBERS MANAGEMENT ================= */}
+          {view === 'team' && token && user?.role === 'admin' && <AdminTeamPanel uiLang={uiLang} token={token} />}
+
           {view === 'members' && (
             <div className="space-y-5">
               {/* Add Member Form */}

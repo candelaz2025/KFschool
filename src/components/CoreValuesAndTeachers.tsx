@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { Image as ImageIcon, Sparkles, Users, X, ZoomIn } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Image as ImageIcon, Sparkles, Users, X, ZoomIn } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
-import { CoreValueItem, Language } from '../i18n/translations';
+import { CoreValueItem, Language, TeacherMember } from '../i18n/translations';
+import { normalizeProfiles, teamPublic } from '../features/teamProfiles';
 import { CoreValueAnimalIllustration } from './CoreValueAnimalIllustration';
 
 const ANIMAL_META: Record<
@@ -262,13 +263,59 @@ const InteractiveValueCard: React.FC<{
   );
 };
 
+const ProfileImage = ({ name, initials, photo, badgeColor }: TeacherMember) => {
+  const [failed, setFailed] = useState(false);
+  return photo && !failed ? (
+    <img src={photo} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)}
+      className="h-full w-full object-cover" />
+  ) : (
+    <div className="grid h-full w-full place-items-center font-bold text-white text-3xl"
+      style={{ backgroundColor: badgeColor }} aria-hidden="true">
+      {initials || Array.from(name.trim()).slice(0, 2).join('')}
+    </div>
+  );
+};
+
+const ProfileDialog = ({ member, language, onClose }: {member: TeacherMember; language: Language; onClose: () => void}) => {
+  const ref = useRef<HTMLDialogElement>(null);
+  const copy = teamPublic[language];
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const overflow = document.body.style.overflow;
+    dialog.showModal();
+    document.body.style.overflow = 'hidden';
+    return () => { if (dialog.open) dialog.close(); document.body.style.overflow = overflow; trigger?.focus(); };
+  }, []);
+  return <dialog ref={ref} aria-labelledby="kf-profile-name"
+    onCancel={e => { e.preventDefault(); onClose(); }}
+    onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+    className="kf-profile-dialog border-0 p-0 rounded-3xl w-[min(92vw,620px)] max-h-[85dvh] overflow-y-auto shadow-2xl bg-[#fffdf7] text-[#17395b]">
+    <article className="relative p-6 sm:p-9">
+      <button autoFocus type="button" onClick={onClose} aria-label={copy.close}
+        className="absolute right-4 top-4 p-2.5 rounded-full bg-sky-100 hover:bg-sky-200 focus-visible:outline-2 focus-visible:outline-[#1C538A]"><X className="w-5 h-5" /></button>
+      <div className="flex gap-5 sm:gap-7 items-center pr-7">
+        <div className="w-20 h-20 sm:w-28 sm:h-28 shrink-0 overflow-hidden rounded-2xl bg-sky-100"><ProfileImage key={member.photo} {...member}/></div>
+        <div className="min-w-0"><p className="text-sm font-semibold text-[#805412] break-words">{member.thaiTitle}</p>
+        <h3 id="kf-profile-name" className="mt-1 text-2xl sm:text-3xl font-bold break-words">{member.name}</h3>
+        <p className="mt-1 text-base text-[#435a73] break-words">{member.role}</p></div>
+      </div>
+      {member.bio && <div className="mt-6 border-t border-slate-200 pt-5"><h4 className="font-bold text-sm mb-2">{copy.overview}</h4><p className="whitespace-pre-wrap break-words text-[15px] leading-7 text-slate-700">{member.bio}</p></div>}
+    </article>
+  </dialog>;
+};
+
 export const CoreValuesAndTeachers: React.FC = () => {
   const { t, lang, settings } = useLanguage();
-  const [teacherTab, setTeacherTab] = useState<'all' | 'leadership' | 'teaching'>('all');
+  const [teacherTab, setTeacherTab] = useState<'all' | TeacherMember['group']>('all');
   const [showPosters, setShowPosters] = useState(false);
   const [lightboxImg, setLightboxImg] = useState<{ src: string; title: string } | null>(null);
 
-  const filteredMembers = t.teachers.members.filter((m) =>
+  const [openProfile, setOpenProfile] = useState<TeacherMember | null>(null);
+  const profileCopy = teamPublic[lang];
+  const profiles = normalizeProfiles(t.teachers.members);
+  const filteredMembers = profiles.filter((m) =>
     teacherTab === 'all' ? true : m.group === teacherTab
   );
 
@@ -332,19 +379,21 @@ export const CoreValuesAndTeachers: React.FC = () => {
                   { id: 'all', label: t.teachers.tabAll },
                   { id: 'leadership', label: t.teachers.tabLeadership },
                   { id: 'teaching', label: t.teachers.tabTeaching },
+                  { id: 'staff', label: profileCopy.staff },
                 ] as const
               ).map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setTeacherTab(tab.id)}
+                  aria-pressed={teacherTab === tab.id}
                   className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                     teacherTab === tab.id
                       ? 'bg-[#FAA819] text-white shadow-sm'
                       : 'text-sky-100 hover:bg-white/10'
                   }`}
                 >
-                  {tab.label}
+                  {tab.label.replace(/\s*\(\d+\)\s*$/, '')} <span aria-hidden="true" className="opacity-85">({tab.id === 'all' ? profiles.length : profiles.filter(profile => profile.group === tab.id).length})</span>
                 </button>
               ))}
             </div>
@@ -388,29 +437,29 @@ export const CoreValuesAndTeachers: React.FC = () => {
             </div>
           )}
 
-          {/* Structured Multilingual Educator Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {filteredMembers.map((member) => (
-              <div
-                key={member.name}
-                className="bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl p-5 hover:bg-white/15 hover:-translate-y-0.5 transition-all flex flex-col items-center text-center"
-              >
-                <div
-                  className="w-14 h-14 rounded-2xl flex items-center justify-center text-white font-bold text-lg shadow-md mb-3.5"
-                  style={{ backgroundColor: member.badgeColor }}
-                >
-                  {member.initials}
+              <button type="button" key={member.id} aria-haspopup="dialog"
+                aria-label={`${profileCopy.details}: ${member.name}`}
+                onClick={() => setOpenProfile(member)}
+                className="group flex flex-col rounded-3xl border border-white/45 bg-[#fffdf7] text-[#17395b] text-left p-4 shadow-md hover:border-[#FAA819] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#FAA819] motion-safe:transition motion-safe:hover:-translate-y-1">
+                <div className="w-full aspect-[4/3] overflow-hidden rounded-2xl bg-sky-100">
+                  <ProfileImage key={member.photo} {...member}/>
                 </div>
-                <span className="text-xs font-semibold text-[#FAA819] mb-0.5">
-                  {member.thaiTitle}
-                </span>
-                <h3 className="text-lg font-bold text-white mb-1">{member.name}</h3>
-                <p className="text-xs text-sky-100/85 leading-relaxed">{member.role}</p>
-              </div>
+                <div className="px-1 pt-4 pb-1 flex flex-col flex-1 w-full">
+                  <span className="text-sm font-bold text-[#805412] break-words">{member.thaiTitle || (member.group === 'staff' ? profileCopy.staff : '')}</span>
+                  <span className="text-xl font-bold mt-1 break-words">{member.name}</span>
+                  <span className="text-sm text-[#435a73] mt-1 mb-4 break-words">{member.role}</span>
+                  <span className="w-full flex justify-between items-center mt-auto text-sm font-bold border-t border-slate-200 pt-3">{profileCopy.details}<ArrowUpRight aria-hidden="true" className="w-4 h-4"/></span>
+                </div>
+              </button>
             ))}
+            {!filteredMembers.length && <p className="col-span-full text-center text-sky-100 py-8">{profileCopy.empty}</p>}
           </div>
         </div>
       </section>
+
+      {openProfile && <ProfileDialog member={openProfile} language={lang} onClose={() => setOpenProfile(null)} />}
 
       {/* Lightbox Modal for Original Posters */}
       {lightboxImg && (

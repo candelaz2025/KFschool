@@ -117,3 +117,7 @@
   animation: particlePop 0.9s ease-out forwards;
 }
 
+
+/* Teacher profile dialogs stay in the browser top layer above site overlays. */
+.kf-profile-dialog { margin: auto; }
+.kf-profile-dialog::backdrop { background: rgb(5 28 50 / 73%); }

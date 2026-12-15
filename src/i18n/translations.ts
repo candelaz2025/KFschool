@@ -13,7 +13,10 @@ export interface TeacherMember {
   name: string;
   thaiTitle: string;
   role: string;
-  group: 'leadership' | 'teaching';
+  group: 'leadership' | 'teaching' | 'staff';
+  id?: string;
+  bio?: string;
+  photo?: string;
   initials: string;
   badgeColor: string;
 }
