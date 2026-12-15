@@ -39,6 +39,7 @@ fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: false }));
 app.use('/uploads', express.static(UPLOADS_DIR));
 
 // Health Check
@@ -943,14 +944,244 @@ app.post('/api/webhooks/facebook', (req, res) => {
 });
 
 // ========================
-// MCP STREAMABLE HTTP + ADMIN TESTER
+// MCP AUTH (API KEYS + OAUTH 2.0) + STREAMABLE HTTP
 // ========================
-app.get('/api/mcp/info', (_req, res) => {
+function readKvJson<T>(key: string, fallback: T): T {
+  const row = db
+    .prepare(`SELECT value_json FROM site_settings WHERE key = ?`)
+    .get(key) as { value_json: string } | undefined;
+  if (!row) return fallback;
+  try {
+    return JSON.parse(row.value_json) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeKvJson(key: string, value: unknown) {
+  db.prepare(
+    `INSERT INTO site_settings (key, value_json, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at`
+  ).run(key, JSON.stringify(value), new Date().toISOString());
+}
+
+function sha256Node(text: string): string {
+  return crypto.createHash('sha256').update(text).digest('hex');
+}
+
+interface StoredMcpKey {
+  id: string;
+  name: string;
+  scope: 'read' | 'write';
+  prefix: string;
+  keyHash: string;
+  active: boolean;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+interface StoredOauthClient {
+  id: string;
+  name: string;
+  clientId: string;
+  secretPrefix: string;
+  secretHash: string;
+  scope: 'read' | 'write';
+  createdAt: string;
+}
+
+function verifyLocalMcpAuth(req: express.Request): { ok: boolean; error?: string; scope?: string } {
+  const cfg = readKvJson<{ requireAuth: boolean }>('mcp:auth_config', { requireAuth: false });
+  const authH = String(req.headers.authorization || '');
+  const xKey = String(req.headers['x-api-key'] || '');
+  const bearer = authH.toLowerCase().startsWith('bearer ') ? authH.slice(7).trim() : '';
+  const presented = bearer || xKey.trim();
+
+  if (!presented) {
+    if (!cfg.requireAuth) return { ok: true, scope: 'write' };
+    return {
+      ok: false,
+      error: 'Missing MCP API Key or OAuth Bearer token. Send Authorization: Bearer <token> or X-API-Key: <key>.',
+    };
+  }
+
+  if (presented.startsWith('kf_mcp_')) {
+    const hash = sha256Node(presented);
+    const keys = readKvJson<StoredMcpKey[]>('mcp:keys', []);
+    const match = keys.find((k) => k.keyHash === hash && k.active !== false);
+    if (!match) return { ok: false, error: 'Invalid or revoked MCP API Key.' };
+    match.lastUsedAt = new Date().toISOString();
+    writeKvJson('mcp:keys', keys);
+    return { ok: true, scope: match.scope };
+  }
+
+  if (presented.startsWith('kf_oat_')) {
+    const tok = readKvJson<{ clientId: string; scope: string; expiresAt: number } | null>(
+      `mcp:oauth_tok:${presented}`,
+      null
+    );
+    if (!tok) return { ok: false, error: 'Invalid or expired OAuth access token.' };
+    if (tok.expiresAt && Date.now() > tok.expiresAt) {
+      return { ok: false, error: 'OAuth access token expired. Request a new token from /oauth/token.' };
+    }
+    return { ok: true, scope: tok.scope };
+  }
+
+  return { ok: false, error: 'Unrecognized token format. Use kf_mcp_ API Key or kf_oat_ OAuth token.' };
+}
+
+app.get('/.well-known/oauth-authorization-server', (req, res) => {
+  const origin = `${req.protocol}://${req.get('host')}`;
+  res.json({
+    issuer: origin,
+    token_endpoint: `${origin}/oauth/token`,
+    grant_types_supported: ['client_credentials'],
+    token_endpoint_auth_methods_supported: ['client_secret_post', 'client_secret_basic'],
+    scopes_supported: ['read', 'write'],
+  });
+});
+
+app.get('/.well-known/oauth-protected-resource', (req, res) => {
+  const origin = `${req.protocol}://${req.get('host')}`;
+  res.json({
+    resource: `${origin}/mcp`,
+    authorization_servers: [origin],
+    bearer_methods_supported: ['header'],
+  });
+});
+
+app.post('/oauth/token', (req, res) => {
+  let clientId = String(req.body?.client_id || '');
+  let clientSecret = String(req.body?.client_secret || '');
+  const grantType = String(req.body?.grant_type || 'client_credentials');
+  const authH = String(req.headers.authorization || '');
+  if (!clientId && authH.toLowerCase().startsWith('basic ')) {
+    const decoded = Buffer.from(authH.slice(6).trim(), 'base64').toString('utf8');
+    const sep = decoded.indexOf(':');
+    if (sep !== -1) {
+      clientId = decoded.slice(0, sep);
+      clientSecret = decoded.slice(sep + 1);
+    }
+  }
+  if (grantType !== 'client_credentials') {
+    res.status(400).json({ error: 'unsupported_grant_type' });
+    return;
+  }
+  const clients = readKvJson<StoredOauthClient[]>('mcp:oauth_clients', []);
+  const secretHash = sha256Node(clientSecret);
+  const client = clients.find((c) => c.clientId === clientId && c.secretHash === secretHash);
+  if (!client) {
+    res.status(401).json({ error: 'invalid_client', error_description: 'Invalid client_id or client_secret' });
+    return;
+  }
+  const accessToken = `kf_oat_${crypto.randomBytes(24).toString('hex')}`;
+  const expiresIn = 86400;
+  writeKvJson(`mcp:oauth_tok:${accessToken}`, {
+    clientId: client.clientId,
+    scope: client.scope,
+    expiresAt: Date.now() + expiresIn * 1000,
+  });
+  res.json({
+    access_token: accessToken,
+    token_type: 'Bearer',
+    expires_in: expiresIn,
+    scope: client.scope,
+  });
+});
+
+app.get('/api/mcp/auth-config', requireAdmin, (_req, res) => {
+  res.json({ ok: true, config: readKvJson('mcp:auth_config', { requireAuth: false }) });
+});
+
+app.put('/api/mcp/auth-config', requireAdmin, (req, res) => {
+  const next = { requireAuth: Boolean(req.body?.requireAuth) };
+  writeKvJson('mcp:auth_config', next);
+  res.json({ ok: true, config: next });
+});
+
+app.get('/api/mcp/keys', requireAdmin, (_req, res) => {
+  const keys = readKvJson<StoredMcpKey[]>('mcp:keys', []);
+  res.json({ ok: true, keys: keys.map(({ keyHash: _h, ...r }) => r) });
+});
+
+app.post('/api/mcp/keys', requireAdmin, (req, res) => {
+  const keys = readKvJson<StoredMcpKey[]>('mcp:keys', []);
+  const plainKey = `kf_mcp_${crypto.randomBytes(24).toString('hex')}`;
+  const item: StoredMcpKey = {
+    id: `mk-${Date.now()}`,
+    name: String(req.body?.name || 'AI Agent Key').trim(),
+    scope: req.body?.scope === 'read' ? 'read' : 'write',
+    prefix: `${plainKey.slice(0, 14)}••••${plainKey.slice(-4)}`,
+    keyHash: sha256Node(plainKey),
+    active: true,
+    createdAt: new Date().toISOString(),
+    lastUsedAt: null,
+  };
+  keys.unshift(item);
+  writeKvJson('mcp:keys', keys);
+  const { keyHash: _h, ...safeItem } = item;
+  res.status(201).json({
+    ok: true,
+    apiKey: plainKey,
+    key: safeItem,
+    keys: keys.map(({ keyHash: _k, ...r }) => r),
+  });
+});
+
+app.delete('/api/mcp/keys/:id', requireAdmin, (req, res) => {
+  const keys = readKvJson<StoredMcpKey[]>('mcp:keys', []).filter((k) => k.id !== req.params.id);
+  writeKvJson('mcp:keys', keys);
+  res.json({ ok: true, keys: keys.map(({ keyHash: _h, ...r }) => r) });
+});
+
+app.get('/api/mcp/oauth/clients', requireAdmin, (_req, res) => {
+  const clients = readKvJson<StoredOauthClient[]>('mcp:oauth_clients', []);
+  res.json({ ok: true, clients: clients.map(({ secretHash: _h, ...r }) => r) });
+});
+
+app.post('/api/mcp/oauth/clients', requireAdmin, (req, res) => {
+  const clients = readKvJson<StoredOauthClient[]>('mcp:oauth_clients', []);
+  const clientId = `kf_oauth_${crypto.randomBytes(12).toString('hex')}`;
+  const clientSecret = `kf_sec_${crypto.randomBytes(24).toString('hex')}`;
+  const item: StoredOauthClient = {
+    id: `oc-${Date.now()}`,
+    name: String(req.body?.name || 'MCP OAuth Client').trim(),
+    clientId,
+    secretPrefix: `${clientSecret.slice(0, 11)}••••${clientSecret.slice(-4)}`,
+    secretHash: sha256Node(clientSecret),
+    scope: req.body?.scope === 'read' ? 'read' : 'write',
+    createdAt: new Date().toISOString(),
+  };
+  clients.unshift(item);
+  writeKvJson('mcp:oauth_clients', clients);
+  const { secretHash: _h, ...safeItem } = item;
+  const origin = `${req.protocol}://${req.get('host')}`;
+  res.status(201).json({
+    ok: true,
+    clientId,
+    clientSecret,
+    tokenUrl: `${origin}/oauth/token`,
+    client: safeItem,
+    clients: clients.map(({ secretHash: _s, ...r }) => r),
+  });
+});
+
+app.delete('/api/mcp/oauth/clients/:id', requireAdmin, (req, res) => {
+  const clients = readKvJson<StoredOauthClient[]>('mcp:oauth_clients', []).filter(
+    (c) => c.id !== req.params.id
+  );
+  writeKvJson('mcp:oauth_clients', clients);
+  res.json({ ok: true, clients: clients.map(({ secretHash: _h, ...r }) => r) });
+});
+
+app.get('/api/mcp/info', (req, res) => {
+  const origin = `${req.protocol}://${req.get('host')}`;
   res.json({
     ok: true,
     name: 'kf-bangkok-cms-mcp',
-    version: '1.0.0',
-    httpUrl: `http://localhost:${PORT}/mcp`,
+    version: '1.1.0',
+    httpUrl: `${origin}/mcp`,
+    oauthTokenUrl: `${origin}/oauth/token`,
     stdioCommand: 'npm run mcp',
     tools: MCP_TOOL_CATALOG,
     resources: [
@@ -979,6 +1210,15 @@ app.post('/api/mcp/invoke', requireAdmin, (req, res) => {
 
 // Standard MCP Streamable HTTP endpoint (stateless per request for universal client compatibility)
 app.post('/mcp', async (req, res) => {
+  const authCheck = verifyLocalMcpAuth(req);
+  if (!authCheck.ok) {
+    res.status(401).json({
+      jsonrpc: '2.0',
+      error: { code: -32001, message: authCheck.error },
+      id: null,
+    });
+    return;
+  }
   try {
     const mcpServer = createKfMcpServer();
     const transport = new StreamableHTTPServerTransport({

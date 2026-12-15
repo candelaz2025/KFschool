@@ -8,7 +8,6 @@ import {
   ClipboardList,
   Code2,
   Compass,
-  Copy,
   Cpu,
   ExternalLink,
   FileEdit,
@@ -43,6 +42,7 @@ import { AdminChannelsPanel, AdminSeoPanel } from './AdminSeoAndChannelsPanel';
 import { AdminInboxPanel, InboxMailItem } from './AdminInboxPanel';
 import { AdminLineOaPanel } from './AdminLineOaPanel';
 import { AdminUserGuideAndFaq } from './AdminUserGuideAndFaq';
+import { AdminMcpPanel } from './AdminMcpPanel';
 
 interface AdminDashboardProps {
   open: boolean;
@@ -205,10 +205,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
 
   // MCP
   const [mcpInfo, setMcpInfo] = useState<McpInfo | null>(null);
-  const [selectedTool, setSelectedTool] = useState('get_site_settings');
-  const [toolArgsJson, setToolArgsJson] = useState('{}');
-  const [mcpOutput, setMcpOutput] = useState('');
-  const [copiedConfig, setCopiedConfig] = useState(false);
 
   const showToast = (msg: string) => {
     setErrorMsg('');
@@ -401,45 +397,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
       showToast(`อัปเดตรายการ #${id} เป็น ${status} แล้ว`);
     }
   };
-
-  const handleRunMcpTool = async () => {
-    if (!token) return;
-    setErrorMsg('');
-    try {
-      const args = JSON.parse(toolArgsJson || '{}');
-      const res = await fetch('/api/mcp/invoke', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ tool: selectedTool, args }),
-      });
-      const d = await res.json();
-      setMcpOutput(JSON.stringify(d, null, 2));
-      await refreshCms();
-      await loadAdminData();
-    } catch (e) {
-      setErrorMsg(`Args JSON ไม่ถูกต้อง: ${e instanceof Error ? e.message : 'parse error'}`);
-    }
-  };
-
-  const mcpConfigSnippet = JSON.stringify(
-    {
-      mcpServers: {
-        'kf-bangkok-cms': {
-          url: mcpInfo?.httpUrl || 'http://localhost:4000/mcp',
-        },
-        'kf-bangkok-cms-stdio': {
-          command: 'npm',
-          args: ['run', 'mcp'],
-          cwd: '/Users/candelaz/Desktop/KFbangko',
-        },
-      },
-    },
-    null,
-    2
-  );
 
   const MEDIA_SLOTS: { key: keyof SiteMedia; label: string; group: string }[] = [
     { key: 'logoBlue', label: 'Header Logo (Blue)', group: 'Brand & Hero' },
@@ -1907,94 +1864,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ open, onClose })
             </div>
           )}
 
-          {/* ================= MCP SERVER ================= */}
+          {/* ================= MCP SERVER (API KEYS & OAUTH 2.0) ================= */}
           {view === 'mcp' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-6 space-y-4">
-                <div className="rounded-2xl bg-[#133B63] text-white p-5">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#FAA819]">
-                      <Cpu className="w-4 h-4" />
-                      <span>{ui.mcp.title}</span>
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                      LIVE
-                    </span>
-                  </div>
-                  <p className="text-xs text-sky-100/90 leading-relaxed mb-3">
-                    {ui.mcp.desc}
-                  </p>
-                  <div className="text-xs font-mono bg-black/30 rounded-xl p-3 space-y-1 text-sky-200">
-                    <div>HTTP MCP: {mcpInfo?.httpUrl || 'http://localhost:4000/mcp'}</div>
-                    <div>Stdio CLI: {mcpInfo?.stdioCommand || 'npm run mcp'}</div>
-                  </div>
-                </div>
-
-                <div className="bg-white rounded-2xl p-5 border border-slate-200">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-bold text-slate-600">MCP Client Config (JSON)</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard.writeText(mcpConfigSnippet);
-                        setCopiedConfig(true);
-                        setTimeout(() => setCopiedConfig(false), 2000);
-                      }}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-[#2397C8] hover:underline cursor-pointer"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>{copiedConfig ? 'Copied!' : 'Copy JSON'}</span>
-                    </button>
-                  </div>
-                  <pre className="text-[11px] font-mono bg-slate-950 text-sky-100 rounded-xl p-4 overflow-x-auto">
-                    {mcpConfigSnippet}
-                  </pre>
-                </div>
-              </div>
-
-              <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-                <h3 className="text-sm font-bold text-[#1C538A]">
-                  {ui.mcp.testerTitle}
-                </h3>
-                <select
-                  value={selectedTool}
-                  onChange={(e) => {
-                    const name = e.target.value;
-                    setSelectedTool(name);
-                    const found = mcpInfo?.tools.find((t) => t.name === name);
-                    setToolArgsJson(JSON.stringify(found?.exampleArgs || {}, null, 2));
-                  }}
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-bold text-[#1C538A]"
-                >
-                  {(mcpInfo?.tools || []).map((t) => (
-                    <option key={t.name} value={t.name}>
-                      {t.name} — {t.description}
-                    </option>
-                  ))}
-                </select>
-                <textarea
-                  rows={5}
-                  value={toolArgsJson}
-                  onChange={(e) => setToolArgsJson(e.target.value)}
-                  spellCheck={false}
-                  className="w-full font-mono text-xs bg-slate-950 text-amber-200 rounded-xl p-3"
-                />
-                <button
-                  type="button"
-                  onClick={handleRunMcpTool}
-                  className="inline-flex items-center gap-2 bg-[#00958C] hover:bg-[#007a73] text-white font-bold text-xs px-5 py-2.5 rounded-xl cursor-pointer"
-                >
-                  <Play className="w-3.5 h-3.5" />
-                  <span>{ui.mcp.runBtn}</span>
-                </button>
-                {mcpOutput && (
-                  <pre className="text-[11px] font-mono bg-slate-900 text-emerald-300 rounded-xl p-3 max-h-60 overflow-auto">
-                    {mcpOutput}
-                  </pre>
-                )}
-              </div>
-            </div>
+            <AdminMcpPanel
+              token={token}
+              mcpInfo={mcpInfo}
+              uiLang={uiLang}
+              showToast={showToast}
+              onRefreshAll={async () => {
+                await refreshCms();
+                await loadAdminData();
+              }}
+            />
           )}
 
           {/* ================= INBOX MAIL ================= */}
