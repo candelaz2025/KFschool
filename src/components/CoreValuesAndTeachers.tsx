@@ -296,7 +296,7 @@ const ProfileDialog = ({ member, language, onClose }: {member: TeacherMember; la
       <button autoFocus type="button" onClick={onClose} aria-label={copy.close}
         className="absolute right-4 top-4 p-2.5 rounded-full bg-sky-100 hover:bg-sky-200 focus-visible:outline-2 focus-visible:outline-[#1C538A]"><X className="w-5 h-5" /></button>
       <div className="flex gap-5 sm:gap-7 items-center pr-7">
-        <div className="w-20 h-20 sm:w-28 sm:h-28 shrink-0 overflow-hidden rounded-2xl bg-sky-100"><ProfileImage key={member.photo} {...member}/></div>
+        <div className="w-20 sm:w-28 h-auto aspect-[4/3] shrink-0 overflow-hidden rounded-2xl bg-sky-100"><ProfileImage key={member.photo} {...member}/></div>
         <div className="min-w-0"><p className="text-sm font-semibold text-[#805412] break-words">{member.thaiTitle}</p>
         <h3 id="kf-profile-name" className="mt-1 text-2xl sm:text-3xl font-bold break-words">{member.name}</h3>
         <p className="mt-1 text-base text-[#435a73] break-words">{member.role}</p></div>
