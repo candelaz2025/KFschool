@@ -1,8 +1,10 @@
 import type { Language, TeacherMember } from '../i18n/translations';
 
 export const safeProfilePhoto = (value: unknown): string =>
-  typeof value === 'string' && /^\/(?:uploads|images)\/[\w-]+\.(?:jpe?g|png|webp)$/i.test(value)
-    ? value : '';
+  typeof value === 'string' &&
+  (/^\/uploads\/[\w.-]+$/i.test(value) || /^\/images\/[\w./-]+\.(?:jpe?g|png|webp|gif|svg)$/i.test(value))
+    ? value
+    : '';
 
 export const normalizeProfiles = (rows: TeacherMember[] | undefined) =>
   (Array.isArray(rows) ? rows : []).filter(row => row && typeof row.name === 'string').map((row, i) => ({
@@ -25,18 +27,68 @@ export const teamPublic = {
 } satisfies Record<Language, Record<string, string>>;
 
 export async function resizeProfilePhoto(file: File) {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024)
-    throw new Error('Select a JPG, PNG or WebP image up to 8 MB.');
-  const image = await createImageBitmap(file);
+  const validMime = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'].includes(
+    (file.type || '').toLowerCase()
+  );
+  const validExt = /\.(?:jpe?g|png|webp|gif)$/i.test(file.name || '');
+  if ((!validMime && !validExt) || file.size > 15 * 1024 * 1024) {
+    throw new Error('Select a JPG, PNG or WebP image up to 15 MB.');
+  }
+
+  // Cross-browser loader (createImageBitmap with HTMLImageElement fallback for Safari/WebKit)
+  let width = 0;
+  let height = 0;
+  let source: ImageBitmap | HTMLImageElement;
+  let closeSource = () => {};
+
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bmp = await createImageBitmap(file);
+      width = bmp.width;
+      height = bmp.height;
+      source = bmp;
+      closeSource = () => bmp.close();
+    } catch {
+      const img = await loadHtmlImage(file);
+      width = img.naturalWidth || img.width;
+      height = img.naturalHeight || img.height;
+      source = img;
+    }
+  } else {
+    const img = await loadHtmlImage(file);
+    width = img.naturalWidth || img.width;
+    height = img.naturalHeight || img.height;
+    source = img;
+  }
+
   try {
     const canvas = document.createElement('canvas');
-    const scale = Math.min(1, 1000 / Math.max(image.width, image.height));
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const scale = Math.min(1, 1000 / Math.max(1, width, height));
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Image preview is unavailable.');
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', .85);
-  } finally { image.close(); }
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.85);
+  } finally {
+    closeSource();
+  }
+}
+
+function loadHtmlImage(file: File): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Could not decode image.'));
+    };
+    img.src = url;
+  });
 }

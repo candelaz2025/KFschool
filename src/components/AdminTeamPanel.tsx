@@ -84,14 +84,13 @@ export const AdminTeamPanel = ({ uiLang, token }: { uiLang: Language; token: str
       if (JSON.stringify(normalizeProfiles(section.members)) !== baseline) throw new Error(stale);
       const saved = await fetch(`/api/cms/${contentLang}/teachers`, {method:'PATCH', headers,
         body:JSON.stringify({...section, members})});
-      if (!saved.ok) throw new Error(broken);
-      const check = await fetch('/api/cms', {cache:'no-store'});
-      if (!check.ok) throw new Error(broken);
-      const verified = await check.json();
+      if (!saved.ok) {
+        const errData = await saved.json().catch(() => ({}));
+        throw new Error(errData?.error || broken);
+      }
       const expected = JSON.stringify(normalizeProfiles(members));
-      if (JSON.stringify(normalizeProfiles(verified?.content?.[contentLang]?.teachers?.members)) !== expected || !Array.isArray(verified?.content?.[contentLang]?.teachers?.members)) throw new Error(broken);
       await refreshCms(); setRows(normalizeProfiles(members)); setBaseline(expected); setDirty(false); setResult({kind:'ok',message:done});
-    } catch (error) { setResult({kind:'error', message:error instanceof Error && [stale,broken].includes(error.message as typeof broken) ? error.message : broken}); }
+    } catch (error) { setResult({kind:'error', message:error instanceof Error && error.message ? error.message : broken}); }
     finally { setWorking(false); }
   }
   return <section aria-labelledby="kf-team-admin-title" className="space-y-5 max-w-6xl">
@@ -127,7 +126,8 @@ export const AdminTeamPanel = ({ uiLang, token }: { uiLang: Language; token: str
           <div className="w-16 h-16 rounded-lg overflow-hidden grid place-items-center bg-sky-100 text-[#1C538A]">
             {selected.preview || selected.photo ? <img alt="" className="w-full h-full object-cover" src={selected.preview || selected.photo} /> : <Image className="w-5 h-5" />}
           </div>
-          <label className="text-sm font-semibold">{photo}<input key={selected.id} type="file" accept="image/jpeg,image/png,image/webp" className="block w-full max-w-60" onChange={e=>{const file=e.target.files?.[0];e.currentTarget.value='';void choosePhoto(selected.id,file);}}/></label>
+          <label className="text-sm font-semibold">{photo}<input key={selected.id} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="block w-full max-w-60 mt-1 text-xs file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#1C538A] file:text-white hover:file:bg-[#143d66] cursor-pointer" onChange={e=>{const file=e.target.files?.[0];e.currentTarget.value='';void choosePhoto(selected.id,file);}}/></label>
+          {selected.preview && <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">{uiLang === 'th' ? '✓ เลือกรูปแล้ว — กดเผยแพร่โปรไฟล์ด้านบนเพื่อบันทึก' : '✓ Photo ready — click Publish profiles above to save'}</span>}
           {(selected.preview || selected.photo) && <button type="button" className="text-sm underline" onClick={()=>patch(selected.id,{preview:undefined,photo:''})}>{removePhoto}</button>}
         </div>
         <button type="button" className="text-red-700 text-sm inline-flex items-center justify-self-start gap-1 p-2 hover:bg-red-50 rounded" onClick={()=>dropRow(selected.id)}><Trash2 className="w-4 h-4"/>{remove}</button>
